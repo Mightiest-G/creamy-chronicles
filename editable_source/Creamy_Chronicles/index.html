@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Creamy Chronicles — slice (Valerie)</title>
+  <link rel="icon" href="data:," />
+  <link rel="stylesheet" href="./css/app.css?v=24" />
+</head>
+<body>
+  <div id="top">
+    <div id="brand">
+      <strong>Creamy Chronicles</strong> · three.js slice<br />
+      <span id="mode-label">Camp hub</span>
+    </div>
+    <div id="status">Booting…</div>
+  </div>
+
+  <div id="hud">
+    <h2 id="hp-label">Capt. Valerie</h2>
+    <div class="hp" id="hp-bar"><span id="hp-fill" style="width:100%"></span></div>
+    Loyalty <strong id="loyalty">0</strong> · <span id="turn-label">Evening — camp</span>
+    <div class="row" id="kits">
+      <button type="button" data-kit="intact">Intact</button>
+      <button type="button" data-kit="damaged">Damaged</button>
+      <button type="button" data-kit="bible" hidden>Damaged (bible)</button><!-- Oct 18: bible variant not in GLB; hidden -->
+      <button type="button" data-kit="underwear">Underwear</button>
+      <button type="button" data-kit="nude" hidden>Nude</button><!-- 18+ gated Valerie -->
+      <button type="button" data-char="bianca" hidden>Bianca (nude)</button><!-- 18+ gated B22 -->
+      <button type="button" data-char="maya" hidden>Maya (test)</button><!-- 18+ gated F4b/F4c test route ?maya=f4a|f3y|m12|f4c -->
+      <button type="button" data-char="luna" hidden>Luna (test)</button><!-- Dec 8 pilot: ?luna=intact|damaged (public test), underwear|nude (18+ gated) -->
+    </div>
+    <div class="row" id="hub-actions">
+      <button type="button" id="btn-talk">Talk</button>
+      <button type="button" id="btn-deploy">Deploy clothed</button>
+      <button type="button" id="btn-deploy-nude" hidden>Deploy nude</button>
+      <button type="button" id="btn-adult">18+ content: OFF</button>
+    </div>
+    <div class="row" id="tactics-actions" hidden>
+      <button type="button" id="btn-ambush">Cover Ambush</button>
+      <button type="button" id="btn-wait">Wait / End</button>
+      <button type="button" id="btn-reset">Reset map</button>
+      <button type="button" id="btn-camp">Back to camp</button>
+    </div>
+    <span id="hint">Talk to raise loyalty · pick an outfit · Deploy to Forest Ridge · drag orbit</span>
+  </div>
+
+  <div id="log"></div>
+  <div id="pct"></div>
+  <div id="overlay" hidden>
+    <div class="card">
+      <h1 id="overlay-title">Defeat</h1>
+      <p id="overlay-text"></p>
+      <button type="button" id="overlay-camp">Back to camp</button>
+    </div>
+  </div>
+
+  <div id="adult-gate" hidden>
+    <div class="card">
+      <h1>18+ content</h1>
+      <p>This setting shows nudity. Only continue if you are 18 or older<br />and adult content is legal where you are.</p>
+      <button type="button" id="adult-yes">I am 18+, enable</button>
+      <button type="button" id="adult-no">Cancel</button>
+    </div>
+  </div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+  </script>
+  <script>
+    window.addEventListener("error", (ev) => {
+      const el = document.getElementById("status");
+      if (el) el.textContent = "Script error: " + (ev.message || "failed to start");
+    });
+  </script>
+  <script type="module" src="./js/app.js?v=54"></script>
+</body>
+</html>

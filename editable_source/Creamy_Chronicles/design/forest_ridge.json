@@ -1,0 +1,17 @@
+{
+  "set": "creamy-chronicles",
+  "map": "env_forest_ridge",
+  "grid": { "cols": 10, "rows": 8, "cell": 1.2 },
+  "metrics": { "character_m": 1.7, "cover_crouch_m": 1.1, "cover_stand_m": 1.8 },
+  "player_start": [1, 4],
+  "enemies": [
+    { "id": "grunt_a", "tile": [8, 2], "hp": 80 },
+    { "id": "grunt_b", "tile": [8, 6], "hp": 80 }
+  ],
+  "cover": [
+    [3, 2], [3, 3], [4, 5], [5, 5], [6, 2], [7, 4]
+  ],
+  "blocked": [
+    [0, 0], [0, 7], [9, 0], [9, 7]
+  ]
+}
