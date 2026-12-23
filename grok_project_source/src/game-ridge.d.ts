@@ -1,0 +1,40 @@
+export type RidgeHud = {
+  mode: "brief" | "hub" | "tactics";
+  status: string;
+  error: boolean;
+  loyalty: number;
+  partner: boolean;
+  hp: number;
+  maxHp: number;
+  low: boolean;
+  turn: string;
+  log: string[];
+  pct: number | null;
+  worn: boolean;
+  canAct: boolean;
+  canWait: boolean;
+  canReset: boolean;
+  canCamp: boolean;
+  canHub: boolean;
+  pendingAmbush: boolean;
+  ready: boolean;
+  paused: boolean;
+  ended: "none" | "down" | "clear";
+  campKit: string;
+  mayaHp: number;
+  mayaMax: number;
+  biancaHp: number;
+  biancaMax: number;
+};
+
+export type RidgeCtor = new (canvas: HTMLCanvasElement, onHud: (hud: RidgeHud) => void) => {
+  dispose(): void;
+  talk(): void;
+  deploy(): void;
+  ambushAction(): void;
+  hold(): void;
+  reset(): void;
+  camp(): void;
+  togglePause(): void;
+  swapKit(): void;
+};

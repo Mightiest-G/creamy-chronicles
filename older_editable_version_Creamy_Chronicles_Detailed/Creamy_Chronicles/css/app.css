@@ -1,0 +1,61 @@
+:root {
+  --bg: #12141a;
+  --panel: rgba(12, 14, 20, 0.86);
+  --line: #2a2c30;
+  --ink: #e8e8ea;
+  --muted: #9aa0a8;
+  --accent: #c9a46a;
+  --danger: #d36b6b;
+  --ok: #7dba8a;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); color: var(--ink); font: 13px/1.45 ui-sans-serif, system-ui, sans-serif; }
+canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+button {
+  background: #1c1f27; color: var(--ink); border: 1px solid var(--line);
+  border-radius: 8px; padding: 10px 12px; min-height: 40px; cursor: pointer;
+  font: inherit;
+}
+button:hover { border-color: var(--accent); color: var(--accent); }
+button.active { background: #2a2418; border-color: var(--accent); color: var(--accent); }
+button:disabled { opacity: 0.4; cursor: default; }
+kbd { background: #2a2c30; padding: 1px 5px; border-radius: 4px; }
+#top {
+  position: fixed; top: 12px; left: 12px; right: 12px; z-index: 3;
+  display: flex; justify-content: space-between; gap: 12px; pointer-events: none;
+}
+#top > * { pointer-events: auto; }
+#brand, #status, #hud, #log {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+}
+#brand strong { color: var(--accent); }
+#status { max-width: 420px; color: var(--muted); }
+#status.error { color: var(--danger); }
+#hud { position: fixed; left: 12px; bottom: 12px; z-index: 3; width: min(340px, calc(100vw - 24px)); }
+#hud h2 { margin: 0 0 6px; font-size: 14px; color: var(--accent); }
+#hud .row { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0; }
+#hud .row[hidden], [hidden] { display: none !important; }
+#log {
+  position: fixed; right: 12px; bottom: 12px; z-index: 3;
+  width: min(280px, calc(100vw - 24px)); max-height: 220px; overflow: auto;
+  color: var(--muted);
+}
+#log div { margin: 0 0 4px; }
+#pct {
+  position: fixed; top: 50%; left: 50%; transform: translate(-50%, -80%);
+  z-index: 4; font-size: 28px; font-weight: 700; color: var(--accent);
+  text-shadow: 0 2px 12px #000; pointer-events: none; display: none;
+}
+.hp { height: 8px; background: #2a2c30; border-radius: 4px; overflow: hidden; margin: 4px 0 8px; }
+.hp > span { display: block; height: 100%; background: var(--ok); }
+.hp.low > span { background: var(--danger); }
+@media (max-width: 800px) {
+  #top { flex-direction: column; top: max(8px, env(safe-area-inset-top)); }
+  #status { max-width: none; }
+  #hud, #log {
+    left: 8px; right: 8px; width: auto;
+    bottom: max(8px, env(safe-area-inset-bottom));
+  }
+  #log { display: none; }
+  #hud { max-height: 42vh; overflow: auto; }
+}

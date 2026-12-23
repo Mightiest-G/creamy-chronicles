@@ -1,0 +1,54 @@
+CREAMY CHRONICLES — Valerie slice
+=================================
+
+Do not double-click index.html. Browsers block the 3D files on file://.
+
+Windows
+  1. Install Python 3 if you do not have it (https://www.python.org/downloads/).
+  2. Double-click start.bat
+  3. A browser tab opens at http://127.0.0.1:8080/
+
+Mac / Linux
+  1. In this folder, run:  python3 start.py
+  2. Browser opens at http://127.0.0.1:8080/
+
+Phone
+  1. Run start.bat or start.py on the computer.
+  2. Phone and computer must be on the same Wi-Fi.
+  3. Open the "Phone on the same Wi-Fi" address printed in the window.
+  4. Tap a tile to move or fire. Drag to orbit. Buttons are along the bottom.
+  There is no app install. iPhone and Android use the browser.
+
+Manual
+  python3 -m http.server 8080 --bind 0.0.0.0
+  then visit http://YOUR-PC-IP:8080/ on the phone.
+
+How to play
+  Camp hub
+    Talk          raise Loyalty (saved in this browser)
+    Kit buttons   swap Valerie's five GLB outfits
+    Deploy clothed   Forest Ridge in the tactical kit. Tears to damaged at 40% HP.
+    Deploy nude      Forest Ridge nude. Stays nude.
+    Kit buttons      preview a kit in camp, or swap during the fight
+
+
+  Forest Ridge
+    Click a green tile     move (range 4)
+    Click a red grunt      aim and fire (muzzle flash + tracer)
+    Cover Ambush           click a tile; a grunt who steps on it gets shot
+    Wait / End             skip remaining actions
+    Back to camp           leave the map
+    Drag / scroll          orbit camera
+
+  At 40% HP the intact kit swaps to the damaged bible outfit.
+  Nude kit is the 100k remesh with Idle, Walk, Run, Hit Reaction, Draw and Shoot.
+  Story rifle hangs on the right hand. Other kits flinch if they have no Hurt clip.
+
+
+  Keys: G deploy · C camp · R reset map
+
+Kits
+  Intact, Damaged, Damaged (bible), Underwear, Nude
+  All share Idle / Walk / Run / Attack.
+
+This zip is browser + three.js + GLB only. No Unity install.

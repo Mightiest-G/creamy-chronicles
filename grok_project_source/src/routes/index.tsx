@@ -1,0 +1,299 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes } from "react";
+import { Crosshair, Hourglass, MessageSquare, Pause, Play, RotateCcw, Shield, Tent } from "lucide-react";
+import type { RidgeHud } from "@/game-ridge";
+import { loadRidge } from "@/load-ridge";
+
+export const Route = createFileRoute("/")({ component: Home });
+
+type Hud = RidgeHud;
+
+const INITIAL: Hud = {
+  mode: "brief",
+  status: "Laying the evening map…",
+  error: false,
+  loyalty: 0,
+  partner: false,
+  hp: 100,
+  maxHp: 100,
+  low: false,
+  turn: "Evening brief",
+  log: [],
+  pct: null,
+  worn: false,
+  canAct: false,
+  canWait: false,
+  canReset: false,
+  canCamp: false,
+  canHub: false,
+  pendingAmbush: false,
+  ready: false,
+  paused: false,
+  ended: "none",
+  campKit: "underwear",
+  mayaHp: 80,
+  mayaMax: 80,
+  biancaHp: 75,
+  biancaMax: 75,
+};
+
+type Game = {
+  dispose: () => void;
+  talk: () => void;
+  deploy: () => void;
+  ambushAction: () => void;
+  hold: () => void;
+  reset: () => void;
+  camp: () => void;
+  togglePause: () => void;
+  swapKit: () => void;
+};
+
+function Home() {
+  const canvasRef = useRef<HTMLCanvasElement>(null);
+  const gameRef = useRef<Game | null>(null);
+  const [hud, setHud] = useState<Hud>(INITIAL);
+
+  useEffect(() => {
+    const canvas = canvasRef.current;
+    if (!canvas) return;
+    let dead = false;
+    let game: Game | null = null;
+    void loadRidge()
+      .then((mod) => {
+        if (dead || !canvasRef.current) return;
+        game = new mod.RidgeGame(canvasRef.current, (next) => {
+          if (!dead) setHud(next);
+        });
+        gameRef.current = game;
+      })
+      .catch((err: unknown) => {
+        console.error(err);
+        if (!dead) {
+          setHud((h) => ({ ...h, error: true, status: err instanceof Error ? err.message : "Game failed to start." }));
+        }
+      });
+    return () => {
+      dead = true;
+      game?.dispose();
+      gameRef.current = null;
+    };
+  }, []);
+
+  const title = hud.mode === "brief" ? "Evening brief" : hud.mode === "hub" ? "Camp" : "Forest Ridge";
+
+  return (
+    <main className="relative h-dvh w-full overflow-hidden bg-bg text-fg">
+      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
+      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between gap-3 p-3 [@media(orientation:landscape)_and_(max-height:560px)]:flex-row [@media(orientation:landscape)_and_(max-height:560px)]:items-start sm:p-4">
+        <div className="flex w-full items-start justify-between gap-3 [@media(orientation:landscape)_and_(max-height:560px)]:max-w-[15rem] [@media(orientation:landscape)_and_(max-height:560px)]:flex-col">
+          <div className="pointer-events-auto flex max-w-[16rem] items-center gap-2 rounded-xl border border-line bg-surface/90 px-3 py-2 backdrop-blur-sm">
+            <div>
+              <p className="font-display text-xl leading-none text-accent">Forest Ridge</p>
+              <p className="mt-1 text-sm text-muted">{title}</p>
+            </div>
+            {hud.mode !== "brief" && hud.ended === "none" && (
+              <button
+                type="button"
+                aria-label={hud.paused ? "Resume" : "Pause"}
+                aria-pressed={hud.paused}
+                onClick={() => gameRef.current?.togglePause()}
+                className="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-bg/70 text-fg hover:border-accent hover:text-accent"
+              >
+                {hud.paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
+              </button>
+            )}
+          </div>
+          <p
+            className={`pointer-events-auto max-w-xs rounded-xl border border-line bg-surface/90 px-3 py-2 text-sm backdrop-blur-sm ${hud.error ? "text-danger" : "text-muted"}`}
+          >
+            {hud.status}
+          </p>
+        </div>
+        {hud.mode !== "brief" && (
+          <section
+            data-hud
+            className="pointer-events-auto max-h-[32vh] w-full max-w-md overflow-auto rounded-xl border border-line bg-surface/95 p-3 backdrop-blur-sm [@media(orientation:landscape)_and_(max-height:560px)]:max-h-[calc(100dvh-1.5rem)] [@media(orientation:landscape)_and_(max-height:560px)]:w-[min(46vw,20rem)] [@media(orientation:landscape)_and_(max-height:560px)]:max-w-none [@media(min-height:700px)]:max-h-[46vh]"
+          >
+            <div className="flex items-baseline justify-between gap-3">
+              <h1 className="font-display text-lg leading-tight text-accent">Capt. Valerie</h1>
+              <p className="text-sm text-muted">
+                {hud.hp}/{hud.maxHp}
+              </p>
+            </div>
+            <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
+              <div
+                className={hud.low ? "h-full bg-danger" : "h-full bg-ok"}
+                style={{ width: `${Math.max(0, (hud.hp / hud.maxHp) * 100)}%` }}
+              />
+            </div>
+            <p className="mt-2 text-sm text-fg">
+              Sgt. Maya <strong className="text-accent">{hud.mayaHp}</strong>
+              <span className="text-muted">/{hud.mayaMax}</span>
+              {hud.mayaHp <= 0 && <span className="text-danger"> · down</span>}
+            </p>
+            <p className="mt-1 text-sm text-fg">
+              Cpl. Bianca <strong className="text-accent">{hud.biancaHp}</strong>
+              <span className="text-muted">/{hud.biancaMax}</span>
+              {hud.biancaHp <= 0 && <span className="text-danger"> · down</span>}
+            </p>
+            <p className="mt-2 text-sm text-fg">
+              Loyalty <strong className="text-accent">{hud.loyalty}</strong>
+              {hud.partner && <span className="text-ok"> · cover partner</span>}
+              {hud.worn && <span className="text-danger"> · plates buckled</span>}
+            </p>
+            <p className="hidden text-sm text-muted sm:block">
+              {hud.mode === "hub"
+                ? "Valerie, Sgt. Maya, and Cpl. Bianca. Rifles ready."
+                : hud.pendingAmbush
+                  ? "Pick a tile for the ambush."
+                  : "Green moves. Red shoots. Drag to orbit."}
+            </p>
+            <p className="mt-1 text-sm font-medium text-fg" role="status">
+              {hud.turn}
+            </p>
+            {hud.mode === "hub" ? (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <HudButton disabled={!hud.canHub} onClick={() => gameRef.current?.talk()}>
+                  <MessageSquare className="size-4" aria-hidden />
+                  Talk
+                </HudButton>
+                <HudButton tone="accent" disabled={!hud.canHub} onClick={() => gameRef.current?.swapKit()}>
+                  {hud.campKit === "intact" ? "Camp clothes" : "Field kit"}
+                </HudButton>
+                <HudButton tone="accent" disabled={!hud.canHub} onClick={() => gameRef.current?.deploy()}>
+                  <Shield className="size-4" aria-hidden />
+                  Deploy
+                </HudButton>
+              </div>
+            ) : (
+              <div className="mt-3 flex flex-wrap gap-2">
+                <HudButton
+                  disabled={!hud.canAct}
+                  aria-pressed={hud.pendingAmbush}
+                  onClick={() => gameRef.current?.ambushAction()}
+                >
+                  <Crosshair className="size-4" aria-hidden />
+                  Cover ambush
+                </HudButton>
+                <HudButton disabled={!hud.canWait} onClick={() => gameRef.current?.hold()}>
+                  <Hourglass className="size-4" aria-hidden />
+                  Hold
+                </HudButton>
+                <HudButton disabled={!hud.canReset} onClick={() => gameRef.current?.reset()}>
+                  <RotateCcw className="size-4" aria-hidden />
+                  Reset
+                </HudButton>
+                <HudButton disabled={!hud.canCamp} onClick={() => gameRef.current?.camp()}>
+                  <Tent className="size-4" aria-hidden />
+                  Camp
+                </HudButton>
+              </div>
+            )}
+            <p className="mt-2 hidden text-xs text-muted sm:block">G deploy · C camp · R reset · Esc pause</p>
+            {hud.log.length > 0 && (
+              <div className="mt-2 max-h-10 space-y-1 overflow-auto text-xs text-muted sm:max-h-24 sm:text-sm">
+                {hud.log.map((line, i) => (
+                  <p key={i}>{line}</p>
+                ))}
+              </div>
+            )}
+          </section>
+        )}
+      </div>
+      {hud.pct !== null && (
+        <p className="pointer-events-none absolute top-[28%] left-1/2 z-20 -translate-x-1/2 font-display text-5xl text-accent">
+          {hud.pct}%
+        </p>
+      )}
+      {hud.paused && hud.ended === "none" && (
+        <div className="absolute inset-0 z-30 flex items-center justify-center bg-bg/75 p-4" data-hud>
+          <section className="w-full max-w-sm rounded-xl border border-line bg-surface p-5">
+            <p className="text-xs tracking-wide text-accent uppercase">Paused</p>
+            <h2 className="mt-1 font-display text-3xl leading-tight text-fg">Hold fire</h2>
+            <p className="mt-3 text-sm text-muted">The ridge waits. Resume, or leave the line.</p>
+            <div className="mt-4 flex flex-col gap-2">
+              <HudButton tone="accent" onClick={() => gameRef.current?.togglePause()}>
+                <Play className="size-4" aria-hidden />
+                Resume
+              </HudButton>
+              {hud.mode === "tactics" && (
+                <>
+                  <HudButton onClick={() => gameRef.current?.camp()}>
+                    <Tent className="size-4" aria-hidden />
+                    Return to camp
+                  </HudButton>
+                  <HudButton onClick={() => gameRef.current?.reset()}>
+                    <RotateCcw className="size-4" aria-hidden />
+                    Reset the ridge
+                  </HudButton>
+                </>
+              )}
+            </div>
+          </section>
+        </div>
+      )}
+      {hud.ended === "down" && (
+        <div className="absolute inset-0 z-30 flex items-end justify-center bg-bg/55 p-4 sm:items-center" data-hud>
+          <section className="w-full max-w-sm rounded-xl border border-line bg-surface p-5">
+            <p className="text-xs tracking-wide text-danger uppercase">Game over</p>
+            <h2 className="mt-1 font-display text-3xl leading-tight text-fg">Valerie is down</h2>
+            <p className="mt-3 text-sm text-muted">She dropped flat in the dirt. The kit did not hold.</p>
+            <div className="mt-4 flex flex-col gap-2">
+              <HudButton tone="accent" onClick={() => gameRef.current?.camp()}>
+                <Tent className="size-4" aria-hidden />
+                Return to camp
+              </HudButton>
+              <HudButton onClick={() => gameRef.current?.reset()}>
+                <RotateCcw className="size-4" aria-hidden />
+                Try the ridge again
+              </HudButton>
+            </div>
+          </section>
+        </div>
+      )}
+      {hud.ended === "clear" && (
+        <div className="absolute inset-0 z-30 flex items-end justify-center bg-bg/55 p-4 sm:items-center" data-hud>
+          <section className="w-full max-w-sm rounded-xl border border-line bg-surface p-5">
+            <p className="text-xs tracking-wide text-ok uppercase">Ridge clear</p>
+            <h2 className="mt-1 font-display text-3xl leading-tight text-fg">The timber is quiet</h2>
+            <p className="mt-3 text-sm text-muted">
+              Both hostiles are down. Loyalty is {hud.loyalty}
+              {hud.partner ? ", and cover partner stays with her." : "."}
+            </p>
+            <div className="mt-4 flex flex-col gap-2">
+              <HudButton tone="accent" onClick={() => gameRef.current?.camp()}>
+                <Tent className="size-4" aria-hidden />
+                Return to camp
+              </HudButton>
+              <HudButton onClick={() => gameRef.current?.reset()}>
+                <RotateCcw className="size-4" aria-hidden />
+                Run the ridge again
+              </HudButton>
+            </div>
+          </section>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function HudButton({
+  tone = "ghost",
+  className = "",
+  children,
+  ...rest
+}: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: "ghost" | "accent" }) {
+  const look =
+    tone === "accent"
+      ? "border-accent bg-accent text-bg hover:opacity-90"
+      : "border-line bg-bg/70 text-fg hover:border-accent hover:text-accent";
+  return (
+    <button
+      {...rest}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${look} ${className}`}
+    >
+      {children}
+    </button>
+  );
+}

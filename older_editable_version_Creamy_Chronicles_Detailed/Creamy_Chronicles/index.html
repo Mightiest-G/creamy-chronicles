@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>Creamy Chronicles — slice (Valerie)</title>
+  <link rel="stylesheet" href="./css/app.css" />
+</head>
+<body>
+  <div id="top">
+    <div id="brand">
+      <strong>Creamy Chronicles</strong> · three.js slice<br />
+      <span id="mode-label">Camp hub</span>
+    </div>
+    <div id="status">Booting…</div>
+  </div>
+
+  <div id="hud">
+    <h2 id="hp-label">Capt. Valerie</h2>
+    <div class="hp" id="hp-bar"><span id="hp-fill" style="width:100%"></span></div>
+    Loyalty <strong id="loyalty">0</strong> · <span id="turn-label">Evening — camp</span>
+    <div class="row" id="kits">
+      <button type="button" data-kit="intact">Intact</button>
+      <button type="button" data-kit="damaged">Damaged</button>
+      <button type="button" data-kit="bible">Damaged (bible)</button>
+      <button type="button" data-kit="underwear">Underwear</button>
+      <button type="button" data-kit="nude">Nude</button>
+    </div>
+    <div class="row" id="hub-actions">
+      <button type="button" id="btn-talk">Talk</button>
+      <button type="button" id="btn-deploy">Deploy clothed</button>
+      <button type="button" id="btn-deploy-nude">Deploy nude</button>
+    </div>
+    <div class="row" id="tactics-actions" hidden>
+      <button type="button" id="btn-ambush">Cover Ambush</button>
+      <button type="button" id="btn-wait">Wait / End</button>
+      <button type="button" id="btn-reset">Reset map</button>
+      <button type="button" id="btn-camp">Back to camp</button>
+    </div>
+    Click green tile to move · click a red grunt to fire · drag orbit
+  </div>
+
+  <div id="log"></div>
+  <div id="pct"></div>
+
+  <script type="importmap">
+  {
+    "imports": {
+      "three": "./vendor/three.module.js",
+      "three/addons/": "./vendor/addons/"
+    }
+  }
+  </script>
+  <script>
+    window.addEventListener("error", (ev) => {
+      const el = document.getElementById("status");
+      if (el) el.textContent = "Script error: " + (ev.message || "failed to start");
+    });
+  </script>
+  <script type="module" src="./js/app.js?v=70"></script>
+</body>
+</html>
