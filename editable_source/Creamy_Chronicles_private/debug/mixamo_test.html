@@ -1,0 +1,36 @@
+<!doctype html><html><head><meta charset="utf-8"><title>Valerie Mixamo test</title>
+<style>body{margin:0;background:#222;color:#ddd;font:14px sans-serif}#hud{position:fixed;top:8px;left:8px;background:#0008;padding:6px}</style>
+<script type="importmap">{"imports":{"three":"./vendor/three.module.js","three/addons/":"./vendor/addons/"}}</script></head>
+<body><div id="hud">loading…</div>
+<script type="module">
+import * as THREE from "three";
+import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
+const qs=new URLSearchParams(location.search); const clipName=qs.get("clip")||"idle"; const stateName=qs.get("state")||""; const FILE=qs.get("file")||"./assets/char/char_valerie_all.glb"; const T=parseFloat(qs.get("t")||"0.5");
+const r=new THREE.WebGLRenderer({antialias:true,preserveDrawingBuffer:true}); r.setSize(innerWidth,innerHeight); document.body.appendChild(r.domElement);
+const scene=new THREE.Scene(); scene.background=new THREE.Color(0x30343a);
+const cam=new THREE.PerspectiveCamera(35,innerWidth/innerHeight,0.1,50); cam.position.set(2.2,1.5,3.0); cam.lookAt(0,1.0,0);
+scene.add(new THREE.HemisphereLight(0xffffff,0x444444,1.6)); const d=new THREE.DirectionalLight(0xffffff,2); d.position.set(2,4,3); scene.add(d);
+const g=new THREE.Mesh(new THREE.PlaneGeometry(6,6),new THREE.MeshStandardMaterial({color:0x556}));g.rotation.x=-Math.PI/2;scene.add(g);
+new GLTFLoader().load(FILE,(gltf)=>{
+  const root=gltf.scene; scene.add(root);
+  root.traverse(n=>{if(n.isMesh)n.frustumCulled=false; if(stateName&&n.isMesh&&n.name.startsWith("state_"))n.visible=(n.name===stateName||n.name.startsWith(stateName+"_")&&!/^state_(intact|damaged|underwear|nude)$/.test(n.name));});
+  const mixer=new THREE.AnimationMixer(root);
+  const names=gltf.animations.map(a=>a.name);
+  const clip=THREE.AnimationClip.findByName(gltf.animations,clipName);
+  const out={clips:names,clip:clipName,ok:!!clip};
+  let skinned=null; root.traverse(n=>{if(n.isSkinnedMesh&&n.visible&&!skinned)skinned=n;});
+  const rifle=root.getObjectByName("prop_story_rifle"), muzzle=root.getObjectByName("muzzle"), hand=root.getObjectByName("mixamorigRightHand")||root.getObjectByName("mixamorig:RightHand");
+  out.found={skinned:!!skinned,rifle:!!rifle,muzzle:!!muzzle,hand:!!hand};
+  const hgd=root.getObjectByName("handguard"), lpalm=root.getObjectByName("mixamorigLeftHandMiddle1"); out.found.handguard=!!hgd; out.found.lpalm=!!lpalm;
+  const v=(o)=>{const p=new THREE.Vector3();o.getWorldPosition(p);return p;};
+  const samples=[];
+  if(clip){const act=mixer.clipAction(clip);act.play(); out.duration=clip.duration;
+    for(let i=0;i<=10;i++){ mixer.setTime(clip.duration*i/10); root.updateMatrixWorld(true);
+      const b=new THREE.Box3().setFromObject(skinned,true); const s=new THREE.Vector3(); b.getSize(s);
+      samples.push({t:+(clip.duration*i/10).toFixed(2),size:s.toArray().map(x=>+x.toFixed(2)),handToRifle:+v(hand).distanceTo(v(rifle)).toFixed(3),muzzleY:+v(muzzle).y.toFixed(2),lhToGuard:hgd&&lpalm?+v(lpalm).distanceTo(v(hgd)).toFixed(3):null,pitchDeg:+(Math.asin(v(muzzle).sub(v(rifle)).normalize().y)*180/Math.PI).toFixed(1)});}
+    mixer.setTime(clip.duration*T); root.updateMatrixWorld(true);}
+  out.samples=samples; window.testResult=out;
+  document.getElementById("hud").textContent=(stateName||"")+" clip: "+clipName+" ("+names.join(", ")+")";
+  r.render(scene,cam); window.rendered=true; console.log("TEST "+JSON.stringify(out));
+},undefined,(e)=>{console.error("load fail",e);window.testResult={error:String(e)};});
+</script></body></html>
