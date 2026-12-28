@@ -3,7 +3,7 @@ import { AuthProvider } from "@/lib/auth/provider";
 import { PreviewHostBridge } from "@/components/preview-host-bridge";
 import appCss from "../styles.css?url";
 
-const APP_NAME = "Forest Ridge";
+const APP_NAME = "Creamy Chronicles";
 
 export const Route = createRootRoute({
   head: () => ({
@@ -11,7 +11,7 @@ export const Route = createRootRoute({
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
       { title: APP_NAME },
-      { name: "description", content: "A short tactics slice. Move, shoot, and hold the timber line." },
+      { name: "description", content: "Creamy Chronicles at Forest Ridge: a short tactics slice. Move, shoot, and hold the timber line." },
       { name: "theme-color", content: "#12160f" },
     ],
     links: [

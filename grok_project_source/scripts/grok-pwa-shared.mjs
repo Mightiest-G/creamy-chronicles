@@ -167,6 +167,8 @@ export function renderWebManifest(hostHeader) {
       start_url: "/",
       scope: "/",
       display: "standalone",
+      description:
+        "Creamy Chronicles at Forest Ridge: a short tactics slice. Move, shoot, and hold the timber line.",
       background_color: "#12160f",
       theme_color: "#12160f",
       icons: [

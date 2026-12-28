@@ -22,7 +22,7 @@ section; if the bundle is ever regenerated from source, re-apply:
 - `window.__ridge` debug hooks only exist with `?debug` in the URL.
 - Dead nude-kit branch removed from swapKit (camp clothes / field kit).
 - PWA: manifest name "Creamy Chronicles" on non-grok.me hosts, icons
-  180/192/512 in `public/__grok/`; in-game branding stays Forest Ridge.
+  180/192/512 in `public/__grok/`.
 
 Maya's head fix (2026-12-28) lives in the R2 models
 (`models/maya.glb` and `models-v2/maya.glb`); do not overwrite those
@@ -51,3 +51,39 @@ keys with older exports.
   The head fix lives in the R2 models-v2 GLBs; a surgical mesh edit
   risks breaking the head skin and needs Gabriel's eye verdict on
   renders before any re-upload. Documented, awaiting his call.
+
+## Third playtest fix (2026-12-28)
+
+- Identity unified as Creamy Chronicles (document title, HUD, title
+  screen, loading header, OG title, manifest description); Forest Ridge
+  is the location subtitle ("Forest Ridge · Camp", deploy target).
+- Camp kit swap is truthful before kits land ("Field kits are still
+  loading — camp clothes stay on…", partial counts), each arriving kit
+  is worn in camp when field kit is chosen, completion re-applies and
+  announces "Field kit is on all three" (or the partial truth), and
+  returning to camp resets campWear so HUD label and bodies match.
+  enterCampVisual re-applies campWear to all three bodies.
+- Brief Enter/Space with no save starts a new game and says so; it
+  never claims "Save loaded". beginStart re-checks the save itself.
+- Service worker `public/sw.js` (registered in production from
+  index.tsx): precaches shell + ridge.js + meshopt + manifest/icons,
+  network-first navigation with offline fallback, cache-first hashed
+  assets/game files, cache-first R2 models/audio for offline play.
+  Bump the precached ridge `?v=` with `src/load-ridge.ts` (test-enforced).
+- Deploy is re-entry guarded (`_deploying`, canHub false while waiting,
+  pause-aware wait) — double-click/G cannot start two battles.
+- C returns to camp from the pause overlay and the down/clear overlays;
+  camp clears busy and invalidates pending battle timers (generation
+  guard in `later()`).
+- Talk loyalty caps at 5 ("talk has taken it as far as it goes; deploy
+  to earn more"); ridge-clear loyalty is uncapped.
+- Audio toggle buttons are 44px minimum; dispose clears the music/
+  deploy/begin/status/announce timers, removes audio/title/loading
+  overlays, and pauses BGM/ambience/active/preloaded SFX.
+- Loading % counts per-file download fractions and bumps on settle
+  (success or failure), so it moves during downloads and reaches 100
+  even when models fail; capped at 99 until all 12 settle.
+- Status messages queue (progress messages yield to important ones,
+  each shown ~1.4s, queue capped) via a `status` accessor defined in
+  the constructor; aria-live announcements queue the same way, with
+  tile-cursor descriptions interrupting.

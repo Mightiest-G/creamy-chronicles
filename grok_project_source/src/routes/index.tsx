@@ -58,6 +58,12 @@ function Home() {
   const [hud, setHud] = useState<Hud>(INITIAL);
 
   useEffect(() => {
+    if (import.meta.env.PROD && "serviceWorker" in navigator) {
+      navigator.serviceWorker.register("/sw.js").catch((err: unknown) => console.error("Service worker registration failed", err));
+    }
+  }, []);
+
+  useEffect(() => {
     const canvas = canvasRef.current;
     if (!canvas) return;
     let dead = false;
@@ -83,7 +89,7 @@ function Home() {
     };
   }, []);
 
-  const title = hud.mode === "brief" ? "Evening brief" : hud.mode === "hub" ? "Camp" : "Forest Ridge";
+  const title = hud.mode === "brief" ? "Forest Ridge · Evening brief" : hud.mode === "hub" ? "Forest Ridge · Camp" : "Forest Ridge";
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-bg text-fg">
@@ -91,7 +97,7 @@ function Home() {
         ref={canvasRef}
         tabIndex={0}
         role="application"
-        aria-label="Forest Ridge tactics board. Arrow keys or W A S D choose a tile, Enter confirms, B sets an ambush, H holds, C returns to camp, R resets, Escape pauses. In camp, T talks, K swaps camp clothes and field kit, G deploys."
+        aria-label="Creamy Chronicles tactics board at Forest Ridge. Arrow keys or W A S D choose a tile, Enter confirms, B sets an ambush, H holds, C returns to camp, R resets, Escape pauses. In camp, T talks, K swaps camp clothes and field kit, G deploys."
         className="absolute inset-0 h-full w-full touch-none"
       />
       <p className="sr-only" role="status" aria-live="polite">
@@ -101,7 +107,7 @@ function Home() {
         <div className="flex w-full items-start justify-between gap-3 [@media(orientation:landscape)_and_(max-height:560px)]:max-w-[15rem] [@media(orientation:landscape)_and_(max-height:560px)]:flex-col">
           <div className="pointer-events-auto flex max-w-[16rem] items-center gap-2 rounded-xl border border-line bg-surface/90 px-3 py-2 backdrop-blur-sm">
             <div>
-              <p className="font-display text-xl leading-none text-accent">Forest Ridge</p>
+              <p className="font-display text-xl leading-none text-accent">Creamy Chronicles</p>
               <p className="mt-1 text-sm text-muted">{title}</p>
             </div>
             {hud.mode !== "brief" && hud.ended === "none" && (
