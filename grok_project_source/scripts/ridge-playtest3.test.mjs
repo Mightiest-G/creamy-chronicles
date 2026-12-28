@@ -75,9 +75,12 @@ test("loading percent counts partial files and settles on failure too", () => {
   assert.doesNotMatch(ridge, /this\.bumpLoad\(\),ok\(g\.scene\)/);
 });
 
-test("status and announce messages queue instead of overwriting", () => {
+test("status messages queue; announcements are immediate (fourth playtest)", () => {
   assert.match(ridge, /Object\.defineProperty\(this,`status`/);
   assert.match(ridge, /_setStatus\(v\)/);
   assert.match(ridge, /this\._statusQ\.push\(v\)/);
-  assert.match(ridge, /this\._announceQ\.push\(e\)/);
+  // The 1.6s-per-message announce queue lagged stale; notes now announce
+  // immediately, batching only same-moment lines.
+  assert.match(ridge, /this\.announce=this\._announceBatch\.join/);
+  assert.doesNotMatch(ridge, /this\._announceQ\.push\(e\)/);
 });

@@ -16,6 +16,7 @@ export type RidgeHud = {
   canReset: boolean;
   resetQueued: boolean;
   canCamp: boolean;
+  campQueued: boolean;
   canHub: boolean;
   pendingAmbush: boolean;
   ready: boolean;

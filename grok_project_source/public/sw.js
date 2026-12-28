@@ -1,13 +1,20 @@
 /* Creamy Chronicles service worker: installable + offline shell.
    Models/audio live on R2 and are runtime-cached cache-first, so a
    second visit (or an offline relaunch after one online play) works
-   without re-downloading ~49 MB of models. */
-const VERSION = "creamy-v3";
+   without re-downloading ~49 MB of models.
+
+   Fourth playtest fix: the first visit loads the hashed /assets/*
+   bundle + CSS before this worker controls the page, so runtime
+   caching alone left an offline relaunch with cached HTML pointing
+   at bundles that were never cached (blank page). Install now
+   fetches the document, precaches every hashed asset it references,
+   and follows one level of chunk references inside those scripts. */
+const VERSION = "creamy-v4";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 const PRECACHE = [
   "/",
-  "/game/ridge.js?v=20261228c-playtest3",
+  "/game/ridge.js?v=20261228d-playtest4",
   "/game/meshopt_decoder.module.js",
   "/favicon.svg",
   "/__grok/manifest.webmanifest",
@@ -16,13 +23,47 @@ const PRECACHE = [
   "/__grok/icon-512.png",
 ];
 
+async function precacheShell(cache) {
+  await Promise.allSettled(PRECACHE.map((url) => cache.add(url)));
+  // Hashed bundle/CSS names change every build; discover them from the
+  // document the server actually serves, not a baked-in list.
+  try {
+    const res = await fetch("/", { credentials: "same-origin" });
+    if (!res.ok) return;
+    const copy = res.clone();
+    const html = await res.text();
+    await cache.put("/", copy).catch(() => {});
+    const urls = new Set();
+    for (const m of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
+      urls.add(m[1]);
+    }
+    await Promise.allSettled([...urls].map((url) => cache.add(url)));
+    // Route chunks are referenced from inside the entry bundle, not the
+    // HTML; follow those references so the offline shell can boot.
+    const chunks = new Set();
+    for (const url of urls) {
+      if (!url.endsWith(".js")) continue;
+      try {
+        const js = await (await fetch(url)).text();
+        for (const m of js.matchAll(/assets\/[\w.-]+\.(?:js|css)/g)) {
+          const chunk = `/${m[0]}`;
+          if (!urls.has(chunk)) chunks.add(chunk);
+        }
+      } catch {
+        // One unreadable bundle must not sink the whole install.
+      }
+    }
+    await Promise.allSettled([...chunks].map((url) => cache.add(url)));
+  } catch {
+    // Offline install attempt: the static precache above is the floor.
+  }
+}
+
 self.addEventListener("install", (event) => {
   event.waitUntil(
     caches
       .open(SHELL)
-      .then((cache) =>
-        Promise.allSettled(PRECACHE.map((url) => cache.add(url))),
-      )
+      .then(precacheShell)
       .then(() => self.skipWaiting()),
   );
 });
@@ -34,7 +75,15 @@ self.addEventListener("activate", (event) => {
       .then((keys) =>
         Promise.all(
           keys
-            .filter((key) => key.startsWith("creamy-") && !key.startsWith(VERSION))
+            // Only old shell/runtime generations. The game's own
+            // creamy-models-v2 cache must survive activation, or every
+            // deploy would re-download the models.
+            .filter(
+              (key) =>
+                /^creamy-v\d+-(shell|runtime)$/.test(key) &&
+                key !== SHELL &&
+                key !== RUNTIME,
+            )
             .map((key) => caches.delete(key)),
         ),
       )
@@ -51,6 +100,50 @@ async function cacheFirst(request, cacheName) {
     cache.put(request, res.clone()).catch(() => {});
   }
   return res;
+}
+
+/* Media elements ask for byte ranges. Answer them from the full cached
+   copy (fetching and caching the whole file first when needed) so
+   audio keeps working offline instead of bypassing the cache. */
+async function rangeFromCache(request, cacheName) {
+  const cache = await caches.open(cacheName);
+  let full = await cache.match(request.url, { ignoreSearch: true });
+  if (!full) {
+    const res = await fetch(request.url);
+    if (!res.ok) return res;
+    cache.put(request.url, res.clone()).catch(() => {});
+    full = res;
+  }
+  const buf = await full.arrayBuffer();
+  const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") || "");
+  if (!m) {
+    return new Response(buf, {
+      status: 200,
+      headers: {
+        "Content-Type": full.headers.get("Content-Type") || "application/octet-stream",
+        "Accept-Ranges": "bytes",
+        "Content-Length": String(buf.byteLength),
+      },
+    });
+  }
+  let start = m[1] === "" ? Math.max(0, buf.byteLength - Number(m[2] || 0)) : Number(m[1]);
+  let end = m[1] === "" || m[2] === "" ? buf.byteLength - 1 : Math.min(Number(m[2]), buf.byteLength - 1);
+  if (start > end || start >= buf.byteLength) {
+    return new Response(null, {
+      status: 416,
+      headers: { "Content-Range": `bytes */${buf.byteLength}` },
+    });
+  }
+  const slice = buf.slice(start, end + 1);
+  return new Response(slice, {
+    status: 206,
+    headers: {
+      "Content-Type": full.headers.get("Content-Type") || "application/octet-stream",
+      "Accept-Ranges": "bytes",
+      "Content-Range": `bytes ${start}-${end}/${buf.byteLength}`,
+      "Content-Length": String(slice.byteLength),
+    },
+  });
 }
 
 async function networkFirst(request, fallbackUrl) {
@@ -77,6 +170,12 @@ self.addEventListener("fetch", (event) => {
     event.respondWith(networkFirst(request, "/"));
     return;
   }
+  if (request.headers.get("range")) {
+    if (url.hostname.endsWith(".r2.dev")) {
+      event.respondWith(rangeFromCache(request, RUNTIME));
+    }
+    return;
+  }
   if (url.origin === self.location.origin) {
     if (
       url.pathname.startsWith("/assets/") ||
@@ -92,6 +191,10 @@ self.addEventListener("fetch", (event) => {
   }
   // R2 models + audio: cache-first so offline play works after one load.
   if (url.hostname.endsWith(".r2.dev")) {
+    event.respondWith(cacheFirst(request, RUNTIME));
+    return;
+  }
+  if (url.hostname === "fonts.googleapis.com" || url.hostname === "fonts.gstatic.com") {
     event.respondWith(cacheFirst(request, RUNTIME));
   }
 });

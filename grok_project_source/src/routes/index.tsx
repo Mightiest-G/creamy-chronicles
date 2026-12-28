@@ -26,6 +26,7 @@ const INITIAL: Hud = {
   canReset: false,
   resetQueued: false,
   canCamp: false,
+  campQueued: false,
   canHub: false,
   pendingAmbush: false,
   ready: false,
@@ -115,7 +116,7 @@ function Home() {
                 type="button"
                 aria-label={hud.paused ? "Resume" : "Pause"}
                 aria-pressed={hud.paused}
-                onClick={() => gameRef.current?.togglePause()}
+                onClick={(e) => { gameRef.current?.togglePause(); if (e.detail > 0) e.currentTarget.blur(); }}
                 className="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-bg/70 text-fg hover:border-accent hover:text-accent"
               >
                 {hud.paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
@@ -188,7 +189,7 @@ function Home() {
                   <MessageSquare className="size-4" aria-hidden />
                   Talk
                 </HudButton>
-                <HudButton tone="accent" disabled={!hud.canHub} aria-label="Swap camp clothes and field kit" onClick={() => gameRef.current?.swapKit()}>
+                <HudButton tone="accent" disabled={!hud.canHub} aria-label="Swap camp clothes and field kit" aria-pressed={hud.campKit === "intact"} onClick={() => gameRef.current?.swapKit()}>
                   {hud.campKit === "intact" ? "Camp clothes" : "Field kit"}
                 </HudButton>
                 <HudButton tone="accent" disabled={!hud.canHub} aria-label="Deploy to Forest Ridge" onClick={() => gameRef.current?.deploy()}>
@@ -220,9 +221,14 @@ function Home() {
                   <RotateCcw className="size-4" aria-hidden />
                   {hud.resetQueued ? "Reset queued" : "Reset"}
                 </HudButton>
-                <HudButton disabled={!hud.canCamp} aria-label="Return to camp" onClick={() => gameRef.current?.camp()}>
+                <HudButton
+                  disabled={!hud.canCamp}
+                  aria-label={hud.campQueued ? "Cancel queued return to camp" : "Return to camp"}
+                  aria-pressed={hud.campQueued}
+                  onClick={() => gameRef.current?.camp()}
+                >
                   <Tent className="size-4" aria-hidden />
-                  Camp
+                  {hud.campQueued ? "Camp queued" : "Camp"}
                 </HudButton>
               </div>
             )}
@@ -323,6 +329,7 @@ function HudButton({
   tone = "ghost",
   className = "",
   children,
+  onClick,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: "ghost" | "accent" }) {
   const look =
@@ -332,6 +339,16 @@ function HudButton({
   return (
     <button
       {...rest}
+      onClick={(e) => {
+        onClick?.(e);
+        // A pointer click must not leave focus on the HUD button, or the
+        // next Enter re-triggers it instead of confirming the tile.
+        // Keyboard activation (detail 0) keeps focus where the player put it.
+        if (e.detail > 0) {
+          e.currentTarget.blur();
+          document.querySelector("canvas")?.focus({ preventScroll: true });
+        }
+      }}
       className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${look} ${className}`}
     >
       {children}

@@ -87,3 +87,30 @@ keys with older exports.
   each shown ~1.4s, queue capped) via a `status` accessor defined in
   the constructor; aria-live announcements queue the same way, with
   tile-cursor descriptions interrupting.
+
+## Fourth playtest fix (2026-12-28)
+
+- Offline after one visit no longer blanks: SW `creamy-v4` install
+  fetches the document and precaches the hashed `/assets/*` bundle +
+  CSS it references, plus route chunks referenced inside the entry
+  bundle (the first visit loads them before the worker controls the
+  page, so runtime caching never saw them). Activation deletes only
+  old `creamy-vN-shell/runtime` caches — `creamy-models-v2` survives.
+  R2 audio range requests are answered 206 from the cached full file.
+- Enter confirms the tile: pointer clicks on HUD/audio buttons return
+  focus to the canvas, and arrow keys / tactics hotkeys release a
+  focused HUD button first. Keyboard activation keeps its focus.
+- Screen-reader announcements are immediate: notes batch only within
+  a 400 ms moment instead of queueing 1.6 s apart (stale lag).
+- Start Game over an existing save arms a confirm ("Loyalty N will
+  be erased — press again") instead of destroying it on first press.
+- One save validator (`_readSave`) feeds the title display, the
+  has-save check and `load()`: loyalty must be a finite number
+  0–9999 and is floored, talks likewise or 0 — what the title shows
+  is what loads, tampered values included.
+- Kit swap button carries `aria-pressed` (field kit on). Talk loyalty
+  cap verified and enforced with an explicit `Math.min(5, …)` clamp
+  that never cuts ridge-clear loyalty above 5.
+- C / Camp during the enemy turn queues the return to camp (button
+  shows "Camp queued", `aria-pressed`, press again to cancel) and
+  announces it, instead of dropping the press.
