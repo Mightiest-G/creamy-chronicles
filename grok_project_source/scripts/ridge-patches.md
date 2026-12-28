@@ -27,3 +27,27 @@ section; if the bundle is ever regenerated from source, re-apply:
 Maya's head fix (2026-12-28) lives in the R2 models
 (`models/maya.glb` and `models-v2/maya.glb`); do not overwrite those
 keys with older exports.
+
+## Second playtest fix (2026-12-28)
+
+- Field kits announce a truthful count: "Field kits are in (6 of 6)",
+  "Field kits: X of 6 in, Y failed — camp kits stay on for those", or
+  "Field kits failed (0 of 6) — camp kits stay on" (status + log).
+- Ambush status refreshes when set, on squad/enemy turn, when sprung,
+  and on the next player turn ("Ambush still set on x,y") — never stale
+  "Choose the ambush tile" after the choice.
+- R / Reset during an enemy animation queues the reset with an
+  announcement ("Reset queued — it runs when this action finishes.
+  Press R again to cancel"); HUD button shows "Reset queued". R also
+  works after down/clear, and while paused it explains Esc first.
+- Load Game: keyboard Enter/Space on the focused title button no longer
+  races the brief-mode key handler (which forced the load path);
+  beginStart is re-entry-guarded, re-reads the save, and announces
+  "Save loaded. Loyalty N."
+- Music/SFX toggles verified split (BGM+ambience vs one-shot SFX),
+  persisted in localStorage `creamy_audio_v1`, announced, and turning
+  SFX off stops already-playing sounds.
+- Maya mouth notch / ~30-degree face sculpt / hair color: NOT changed.
+  The head fix lives in the R2 models-v2 GLBs; a surgical mesh edit
+  risks breaking the head skin and needs Gabriel's eye verdict on
+  renders before any re-upload. Documented, awaiting his call.

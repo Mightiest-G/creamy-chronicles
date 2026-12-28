@@ -24,6 +24,7 @@ const INITIAL: Hud = {
   canAct: false,
   canWait: false,
   canReset: false,
+  resetQueued: false,
   canCamp: false,
   canHub: false,
   pendingAmbush: false,
@@ -204,9 +205,14 @@ function Home() {
                   <Hourglass className="size-4" aria-hidden />
                   Hold
                 </HudButton>
-                <HudButton disabled={!hud.canReset} aria-label="Reset the ridge" onClick={() => gameRef.current?.reset()}>
+                <HudButton
+                  disabled={!hud.canReset}
+                  aria-label={hud.resetQueued ? "Cancel queued reset" : "Reset the ridge"}
+                  aria-pressed={hud.resetQueued}
+                  onClick={() => gameRef.current?.reset()}
+                >
                   <RotateCcw className="size-4" aria-hidden />
-                  Reset
+                  {hud.resetQueued ? "Reset queued" : "Reset"}
                 </HudButton>
                 <HudButton disabled={!hud.canCamp} aria-label="Return to camp" onClick={() => gameRef.current?.camp()}>
                   <Tent className="size-4" aria-hidden />
