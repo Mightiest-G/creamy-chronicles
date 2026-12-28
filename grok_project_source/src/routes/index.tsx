@@ -35,6 +35,8 @@ const INITIAL: Hud = {
   mayaMax: 80,
   biancaHp: 75,
   biancaMax: 75,
+  cursor: null,
+  announce: "",
 };
 
 type Game = {
@@ -84,7 +86,16 @@ function Home() {
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-bg text-fg">
-      <canvas ref={canvasRef} className="absolute inset-0 h-full w-full touch-none" />
+      <canvas
+        ref={canvasRef}
+        tabIndex={0}
+        role="application"
+        aria-label="Forest Ridge tactics board. Arrow keys or W A S D choose a tile, Enter confirms, B sets an ambush, H holds, C returns to camp, R resets, Escape pauses. In camp, T talks, K swaps camp clothes and field kit, G deploys."
+        className="absolute inset-0 h-full w-full touch-none"
+      />
+      <p className="sr-only" role="status" aria-live="polite">
+        {hud.announce}
+      </p>
       <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between gap-3 p-3 [@media(orientation:landscape)_and_(max-height:560px)]:flex-row [@media(orientation:landscape)_and_(max-height:560px)]:items-start sm:p-4">
         <div className="flex w-full items-start justify-between gap-3 [@media(orientation:landscape)_and_(max-height:560px)]:max-w-[15rem] [@media(orientation:landscape)_and_(max-height:560px)]:flex-col">
           <div className="pointer-events-auto flex max-w-[16rem] items-center gap-2 rounded-xl border border-line bg-surface/90 px-3 py-2 backdrop-blur-sm">
@@ -105,6 +116,8 @@ function Home() {
             )}
           </div>
           <p
+            role="status"
+            aria-live="polite"
             className={`pointer-events-auto max-w-xs rounded-xl border border-line bg-surface/90 px-3 py-2 text-sm backdrop-blur-sm ${hud.error ? "text-danger" : "text-muted"}`}
           >
             {hud.status}
@@ -121,7 +134,14 @@ function Home() {
                 {hud.hp}/{hud.maxHp}
               </p>
             </div>
-            <div className="mt-2 h-2 overflow-hidden rounded-full bg-line" aria-hidden>
+            <div
+              className="mt-2 h-2 overflow-hidden rounded-full bg-line"
+              role="progressbar"
+              aria-label="Valerie health"
+              aria-valuemin={0}
+              aria-valuemax={hud.maxHp}
+              aria-valuenow={hud.hp}
+            >
               <div
                 className={hud.low ? "h-full bg-danger" : "h-full bg-ok"}
                 style={{ width: `${Math.max(0, (hud.hp / hud.maxHp) * 100)}%` }}
@@ -148,20 +168,23 @@ function Home() {
                 : hud.pendingAmbush
                   ? "Pick a tile for the ambush."
                   : "Green moves. Red shoots. Drag to orbit."}
+              {hud.mode === "tactics" && hud.cursor && (
+                <> Cursor tile {hud.cursor.x},{hud.cursor.y}.</>
+              )}
             </p>
             <p className="mt-1 text-sm font-medium text-fg" role="status">
               {hud.turn}
             </p>
             {hud.mode === "hub" ? (
               <div className="mt-3 flex flex-wrap gap-2">
-                <HudButton disabled={!hud.canHub} onClick={() => gameRef.current?.talk()}>
+                <HudButton disabled={!hud.canHub} aria-label="Talk with the squad" onClick={() => gameRef.current?.talk()}>
                   <MessageSquare className="size-4" aria-hidden />
                   Talk
                 </HudButton>
-                <HudButton tone="accent" disabled={!hud.canHub} onClick={() => gameRef.current?.swapKit()}>
+                <HudButton tone="accent" disabled={!hud.canHub} aria-label="Swap camp clothes and field kit" onClick={() => gameRef.current?.swapKit()}>
                   {hud.campKit === "intact" ? "Camp clothes" : "Field kit"}
                 </HudButton>
-                <HudButton tone="accent" disabled={!hud.canHub} onClick={() => gameRef.current?.deploy()}>
+                <HudButton tone="accent" disabled={!hud.canHub} aria-label="Deploy to Forest Ridge" onClick={() => gameRef.current?.deploy()}>
                   <Shield className="size-4" aria-hidden />
                   Deploy
                 </HudButton>
@@ -169,6 +192,7 @@ function Home() {
             ) : (
               <div className="mt-3 flex flex-wrap gap-2">
                 <HudButton
+                  aria-label="Set cover ambush"
                   disabled={!hud.canAct}
                   aria-pressed={hud.pendingAmbush}
                   onClick={() => gameRef.current?.ambushAction()}
@@ -176,23 +200,28 @@ function Home() {
                   <Crosshair className="size-4" aria-hidden />
                   Cover ambush
                 </HudButton>
-                <HudButton disabled={!hud.canWait} onClick={() => gameRef.current?.hold()}>
+                <HudButton disabled={!hud.canWait} aria-label="Hold position" onClick={() => gameRef.current?.hold()}>
                   <Hourglass className="size-4" aria-hidden />
                   Hold
                 </HudButton>
-                <HudButton disabled={!hud.canReset} onClick={() => gameRef.current?.reset()}>
+                <HudButton disabled={!hud.canReset} aria-label="Reset the ridge" onClick={() => gameRef.current?.reset()}>
                   <RotateCcw className="size-4" aria-hidden />
                   Reset
                 </HudButton>
-                <HudButton disabled={!hud.canCamp} onClick={() => gameRef.current?.camp()}>
+                <HudButton disabled={!hud.canCamp} aria-label="Return to camp" onClick={() => gameRef.current?.camp()}>
                   <Tent className="size-4" aria-hidden />
                   Camp
                 </HudButton>
               </div>
             )}
-            <p className="mt-2 hidden text-xs text-muted sm:block">G deploy · C camp · R reset · Esc pause</p>
+            <p className="mt-2 text-xs text-muted">Keys: T talk · K kit · G deploy · arrows/WASD tile · Enter confirm · B ambush · H hold · C camp · R reset · Esc pause</p>
             {hud.log.length > 0 && (
-              <div className="mt-2 max-h-10 space-y-1 overflow-auto text-xs text-muted sm:max-h-24 sm:text-sm">
+              <div
+                className="mt-2 max-h-10 space-y-1 overflow-auto text-xs text-muted sm:max-h-24 sm:text-sm"
+                role="log"
+                aria-label="Battle log"
+                aria-live="polite"
+              >
                 {hud.log.map((line, i) => (
                   <p key={i}>{line}</p>
                 ))}

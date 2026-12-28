@@ -4,6 +4,7 @@ node_modules/
 *.fbx
 *.blend
 *.png
+!grok_project_source/public/__grok/icon-*.png
 *.jpg
 *.mp3
 *.wav

@@ -8,6 +8,8 @@ import {
   appNameFromHost,
   createHeadInjector,
   grokXCreatorHeadTags,
+  iconPngBytes,
+  iconSizeFromPath,
   injectGrokPwaHead,
   isDocumentPath,
   isInstallQuery,
@@ -20,6 +22,9 @@ import {
 import { renderInstallPage } from "./grok-pwa-plugin.mjs";
 
 const TEMPLATE_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
+// Hermetic: default-cwd lookups must not read this repo's real site.json
+// (Forest Ridge) — template tests expect no site title unless passed in.
+process.chdir(mkdtempSync(join(tmpdir(), "grok-pwa-test-")));
 
 test("injects before </head>", () => {
   const out = injectGrokPwaHead("<html><head><title>x</title></head><body></body></html>");
@@ -484,14 +489,14 @@ test("strips install params from the app link", () => {
 });
 
 test("names the install page from host slug", () => {
-  assert.equal(appNameFromHost("localhost:8080"), "Grok App");
-  assert.equal(appNameFromHost("172.17.154.217:8080"), "Grok App");
+  assert.equal(appNameFromHost("localhost:8080"), "Creamy Chronicles");
+  assert.equal(appNameFromHost("172.17.154.217:8080"), "Creamy Chronicles");
   assert.equal(appNameFromHost("wild-race.grok.me"), "Wild Race");
 });
 
 test("rejects hosts that are not plain slugs", () => {
-  assert.equal(appNameFromHost("<script>alert(1)</script>"), "Grok App");
-  assert.equal(appNameFromHost('"><img src=x onerror=1>.grok.me'), "Grok App");
+  assert.equal(appNameFromHost("<script>alert(1)</script>"), "Creamy Chronicles");
+  assert.equal(appNameFromHost('"><img src=x onerror=1>.grok.me'), "Creamy Chronicles");
 });
 
 test("renders install page markup", () => {
@@ -513,6 +518,9 @@ test("renders the manifest with the per-app name", () => {
   assert.equal(manifest.name, "Wild Race");
   assert.equal(manifest.short_name, "Wild Race");
   assert.equal(manifest.icons[0].src, "/__grok/icon-180.png");
+  const pages = JSON.parse(renderWebManifest("creamy-chronicles.pages.dev"));
+  assert.equal(pages.name, "Creamy Chronicles");
+  assert.equal(pages.short_name, "Creamy Chronicles");
 });
 
 // Tripwires: the deployed-app path only works if Nitro scans server/ — an
@@ -539,3 +547,15 @@ test("vite plugin bakes og identity as a virtual module", () => {
   assert.match(plugin, /snapshotOgIdentity/);
 });
 
+
+test("embedded PWA icons serve without static files", () => {
+  for (const size of [180, 192, 512]) {
+    assert.equal(iconSizeFromPath(`/__grok/icon-${size}.png`), size);
+    const bytes = iconPngBytes(size);
+    assert.ok(bytes && bytes.byteLength > 500);
+    // PNG magic
+    assert.deepEqual([...bytes.slice(0, 4)], [0x89, 0x50, 0x4e, 0x47]);
+  }
+  assert.equal(iconSizeFromPath("/__grok/icon-999.png"), null);
+  assert.equal(iconPngBytes(999), null);
+});

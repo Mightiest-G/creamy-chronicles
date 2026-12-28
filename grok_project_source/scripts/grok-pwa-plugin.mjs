@@ -10,6 +10,8 @@ import { fileURLToPath } from "node:url";
 import {
   acceptsHtml,
   createHeadInjector,
+  iconPngBytes,
+  iconSizeFromPath,
   injectGrokPwaHead,
   isDocumentPath,
   isInstallQuery,
@@ -50,6 +52,19 @@ function serveGrokPwa(middlewares) {
     if (method !== "GET") {
       next();
       return;
+    }
+
+    const iconSize = iconSizeFromPath(pathOnly);
+    if (iconSize) {
+      const bytes = iconPngBytes(iconSize);
+      if (bytes) {
+        res.statusCode = 200;
+        res.setHeader("content-type", "image/png");
+        res.setHeader("cache-control", "public, max-age=86400");
+        res.setHeader("content-length", String(bytes.byteLength));
+        res.end(Buffer.from(bytes));
+        return;
+      }
     }
 
     if (pathOnly === "/__grok/manifest.webmanifest" || pathOnly === "/__grok/manifest.json") {

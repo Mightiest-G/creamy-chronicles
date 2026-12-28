@@ -19,6 +19,8 @@ import { grokOgIdentity } from "virtual:grok-og-identity";
 import {
   acceptsHtml,
   createHeadInjector,
+  iconPngBytes,
+  iconSizeFromPath,
   isDocumentPath,
   isInstallQuery,
   renderInstallPageHtml,
@@ -69,6 +71,19 @@ export default async function grokPwaMiddleware(
 
   const path = event.url.pathname;
   const urlWithQuery = path + event.url.search;
+
+  const iconSize = iconSizeFromPath(path);
+  if (iconSize) {
+    const bytes = iconPngBytes(iconSize);
+    if (bytes) {
+      return new Response(bytes, {
+        headers: {
+          "content-type": "image/png",
+          "cache-control": "public, max-age=86400",
+        },
+      });
+    }
+  }
 
   if (path === "/__grok/manifest.webmanifest" || path === "/__grok/manifest.json") {
     return new Response(renderWebManifest(requestHost(event)), {

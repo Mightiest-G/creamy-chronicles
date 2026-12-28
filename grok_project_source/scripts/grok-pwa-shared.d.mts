@@ -79,3 +79,5 @@ export declare function createHeadInjector(ctx?: GrokHeadContext): {
   push(chunk: Uint8Array | string): Uint8Array[];
   flush(): Uint8Array[];
 };
+export declare function iconPngBytes(size: number): Uint8Array<ArrayBuffer> | null;
+export declare function iconSizeFromPath(pathname: string | null | undefined): number | null;

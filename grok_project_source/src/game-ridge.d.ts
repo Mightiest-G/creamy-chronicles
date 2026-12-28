@@ -25,6 +25,8 @@ export type RidgeHud = {
   mayaMax: number;
   biancaHp: number;
   biancaMax: number;
+  cursor: { x: number; y: number } | null;
+  announce: string;
 };
 
 export type RidgeCtor = new (canvas: HTMLCanvasElement, onHud: (hud: RidgeHud) => void) => {
