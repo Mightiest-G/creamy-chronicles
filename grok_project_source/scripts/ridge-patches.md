@@ -217,3 +217,29 @@ keys with older exports.
   timer is normalized to `download stalled`, and a load failing
   after dispose no longer logs, flags error, or announces. Audio
   `play()` interruptions remain caught. creamy-v11.
+
+## Twelfth playtest fix (2026-12-29)
+
+- Kit stalled/failed delivery recovery: a field kit that never arrived
+  used to stay missing forever and swapKit kept saying "still loading".
+  `loadFieldKits` now loads only the missing kits (re-entry guarded,
+  progress re-based, counts out of 6), and pressing Field kit in camp —
+  or Deploy — after a failed delivery tries delivery again, with
+  truthful wording ("did not arrive, delivery is being tried again").
+- First-load gating: the deploy loading gate's 12 s cap only counts
+  once the camp models have settled (`heroDone`), so a slow first load
+  can no longer release into battle before kit delivery even started;
+  Talk/Kit/Deploy keys no longer act behind the inert deploy-loading
+  overlay (`_deploying` guards in talk/swapKit and the hub key branch).
+- Focus BODY loss: the loading dialog is focusable and takes focus
+  (title button removal used to drop focus to `<body>` for the whole
+  load), hiding it hands focus to the canvas, and the React HUD
+  returns body focus to the canvas when a keyboard-activated button
+  disables/unmounts itself (Hold, Deploy) outside brief/overlays.
+- Ambush wording: pressing Cover ambush / B while choosing a tile now
+  cancels (button reads "Cancel ambush", `aria-pressed` truthful), and
+  pressing it after acting says the ambush stays set on its tile
+  instead of the false "ambush not set".
+- Maya head versioned URLs kept: camp/intact/damaged still load as
+  `maya*.glb?v=20261229` and the cache migration still excludes Maya's
+  unversioned entry. creamy-v12.

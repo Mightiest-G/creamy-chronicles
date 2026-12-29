@@ -5,8 +5,8 @@ import { readFileSync } from "node:fs";
 const ridge = readFileSync(new URL("../public/game/ridge.js", import.meta.url), "utf8");
 
 test("field kits announce a truthful success/fail count", () => {
-  assert.match(ridge, /Field kits are in \(\$\{okKits\} of \$\{e\.length\}\)/);
-  assert.match(ridge, /Field kits failed \(0 of \$\{e\.length\}\)/);
+  assert.match(ridge, /Field kits are in \(\$\{okKits\} of \$\{all\.length\}\)/);
+  assert.match(ridge, /Field kits failed \(0 of \$\{all\.length\}\)/);
   assert.match(ridge, /\$\{failKits\} failed — camp kits stay on for those/);
   assert.doesNotMatch(ridge, /note\(`Field kits are in\.`\)/);
 });

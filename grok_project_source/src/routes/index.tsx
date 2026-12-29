@@ -134,6 +134,19 @@ function Home() {
     }
   }, [overlayOpen, hud.ended]);
 
+  // Focus BODY loss (round 12): a keyboard-activated HUD button that
+  // disables itself (Hold, Deploy while kits load) or unmounts drops
+  // focus to <body>, where game keys still work but screen-reader and
+  // Tab order restart from the top. Hand it to the canvas instead.
+  // Brief mode is excluded: the title/loading dialogs own focus there.
+  useEffect(() => {
+    if (hud.mode === "brief" || overlayOpen) return;
+    if (!document.activeElement || document.activeElement === document.body) {
+      const canvas = document.querySelector("canvas");
+      if (canvas && !canvas.inert) canvas.focus({ preventScroll: true });
+    }
+  }, [hud, overlayOpen]);
+
   const title = hud.mode === "brief" ? "Forest Ridge · Evening brief" : hud.mode === "hub" ? "Forest Ridge · Camp" : "Forest Ridge";
   const clampHp = (hp: number, max: number) => Math.max(0, Math.min(Math.max(0, max), Number.isFinite(hp) ? hp : 0));
   const hpShown = clampHp(hud.hp, hud.maxHp);
@@ -255,13 +268,13 @@ function Home() {
             ) : (
               <div className="mt-3 flex flex-wrap gap-2">
                 <HudButton
-                  aria-label="Set cover ambush"
+                  aria-label={hud.pendingAmbush ? "Cancel cover ambush" : "Set cover ambush"}
                   disabled={!hud.canAct}
                   aria-pressed={hud.pendingAmbush}
                   onClick={() => gameRef.current?.ambushAction()}
                 >
                   <Crosshair className="size-4" aria-hidden />
-                  Cover ambush
+                  {hud.pendingAmbush ? "Cancel ambush" : "Cover ambush"}
                 </HudButton>
                 <HudButton disabled={!hud.canWait} aria-label="Hold position" onClick={() => gameRef.current?.hold()}>
                   <Hourglass className="size-4" aria-hidden />

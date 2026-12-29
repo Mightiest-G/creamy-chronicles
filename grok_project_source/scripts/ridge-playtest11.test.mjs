@@ -15,9 +15,9 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v11", () => {
+test("SW/load hash matches ridge.js, creamy-v12", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v11-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v12-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261229-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261229-${h}`));
 });
