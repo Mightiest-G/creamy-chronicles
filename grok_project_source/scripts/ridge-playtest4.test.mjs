@@ -110,7 +110,7 @@ test("Enter confirms the tile: pointer focus returns to the canvas", () => {
   // Arrow keys / hotkeys release a focused HUD button before Enter.
   assert.match(ridge, /let releaseFocus=\(\)=>\{if\(tag===`BUTTON`\)\{e\.target\.blur\?\.\(\);this\.renderer\.domElement\.focus/);
   assert.match(ridge, /if\(d\)\{e\.preventDefault\(\),releaseFocus\(\);/);
-  assert.match(ridge, /if\(ev\.detail>0\)\{b\.blur\(\);this\.renderer\.domElement\.focus/);
+  assert.match(ridge, /if\(ev\.detail>0&&!this\.paused&&this\.ended===`none`\)\{b\.blur\(\);this\.renderer\.domElement\.focus/); // round 9: not while paused
 });
 
 test("announcements are immediate, batched only within the moment", () => {
@@ -131,7 +131,7 @@ test("Start over a save asks first; tampered saves display what loads", () => {
 });
 
 test("kit button reports pressed state; talk loyalty clamps at 5", () => {
-  assert.match(index, /aria-label="Swap camp clothes and field kit" aria-pressed=\{hud\.campKit === "intact" \? true : hud\.campKit === "partial" \? "mixed" : false\}/); // seventh: partial=mixed
+  assert.match(index, /aria-pressed=\{hud\.campKitCount === 3 \? true : hud\.campKitCount > 0 \? "mixed" : false\}/); // round 9: count-based
   assert.match(ridge, /gain=this\.loyalty>=5\?0:/);
   assert.match(ridge, /n<5&&\(this\.loyalty=Math\.min\(5,n\+gain\)\)/);
 });

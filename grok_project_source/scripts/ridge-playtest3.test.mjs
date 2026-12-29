@@ -20,7 +20,7 @@ test("identity is Creamy Chronicles, Forest Ridge is the location", () => {
 });
 
 test("camp kit swap announces after load and bodies match campWear", () => {
-  assert.match(ridge, /Field kits are still loading — camp clothes stay on/);
+  assert.match(ridge, /Field kit 0 of 3 — kits are still loading, camp clothes stay on/); // round 9 count
   assert.match(ridge, /Field kit is on all three\./);
   assert.match(ridge, /wearField\(id,`intact`\)&&worn\+\+/);
   assert.match(ridge, /enterCampVisual\(\)\{if\(this\.mode!==`tactics`\)\{for\(let id of\[`valerie`,`maya`,`bianca`\]\)this\.wearField\(id,this\.campWear/);

@@ -50,10 +50,10 @@ test("audio toggles are truthful: no hidden play, fade cannot strand volume", ()
 });
 
 test("kit partial arrival is a partial state, not a full field-kit claim", () => {
-  assert.match(ridge, /campKitShown=worn===3\?next:worn===0\?this\.campKitShown:`partial`/);
+  assert.match(ridge, /campKitShown=inKit===3\?`intact`:inKit===0\?`underwear`:`partial`/); // round 9
   assert.match(ridge, /field kit on \$\{.*length\} of 3\./);
-  assert.match(index, /hud\.campKit === "partial" \? "mixed"/);
-  assert.match(index, /"Field kit \(partial\)"/);
+  assert.match(index, /campKitCount > 0 \? "mixed"/);
+  assert.match(index, /Cancel field kit/);
 });
 
 test("Start-over confirm disarms on timeout, blur, and choosing Load", () => {
@@ -77,7 +77,7 @@ test("contrast: title note text meets 4.5:1 on the dark background", () => {
 
 test("paused rAF renders once instead of full-scene 60fps; resize repaints", () => {
   // Playtest-8: paused repaint also fires on emit/orbit movement.
-  assert.match(ridge, /if\(this\.paused\)\{let moved=!1;try\{moved=!!this\.controls\?\.\update\(\)\}catch\{\}if\(!this\._pausedFrame\|\|moved\)\{this\._pausedFrame=!0;this\.renderer\.render\(this\.scene,this\.camera\)\}this\.raf=requestAnimationFrame\(this\.loop\);return\}this\._pausedFrame=!1;/);
+  assert.match(ridge, /_pausedTimer=window\.setTimeout/); // round 9 idle poll
   assert.match(ridge, /resize\(\)\{this\._pausedFrame=!1;/);
   assert.match(ridge, /cancelAnimationFrame\(this\.raf\)/);
 });

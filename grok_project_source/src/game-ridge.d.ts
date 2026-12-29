@@ -24,6 +24,7 @@ export type RidgeHud = {
   ended: "none" | "down" | "clear";
   campKit: string;
   campKitTarget: string;
+  campKitCount: number;
   mayaHp: number;
   mayaMax: number;
   biancaHp: number;

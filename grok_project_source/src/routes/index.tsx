@@ -34,6 +34,7 @@ const INITIAL: Hud = {
   ended: "none",
   campKit: "underwear",
   campKitTarget: "underwear",
+  campKitCount: 0,
   mayaHp: 80,
   mayaMax: 80,
   biancaHp: 75,
@@ -98,14 +99,19 @@ function Home() {
   const overlayRef = useRef<HTMLDivElement>(null);
   const wasOverlayRef = useRef(false);
   useEffect(() => {
+    // Audio row stays usable while paused/ended (round 9): it sits above
+    // the overlay (z-50) and muting must not require resuming first.
     const audio = document.querySelector<HTMLElement>("[data-creamy-audio]");
-    if (audio) audio.inert = overlayOpen;
+    if (audio) audio.inert = false;
     if (overlayOpen) {
       wasOverlayRef.current = true;
       overlayRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
       const trap = (e: KeyboardEvent) => {
         if (e.key !== "Tab" || !overlayRef.current) return;
-        const btns = [...overlayRef.current.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+        const btns = [
+          ...overlayRef.current.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"),
+          ...document.querySelectorAll<HTMLButtonElement>("[data-creamy-audio] button:not(:disabled)"),
+        ];
         if (!btns.length) return;
         const first = btns[0];
         const last = btns[btns.length - 1];
@@ -223,8 +229,14 @@ function Home() {
                   <MessageSquare className="size-4" aria-hidden />
                   Talk
                 </HudButton>
-                <HudButton tone="accent" disabled={!hud.canHub} aria-label="Swap camp clothes and field kit" aria-pressed={hud.campKit === "intact" ? true : hud.campKit === "partial" ? "mixed" : false} onClick={() => gameRef.current?.swapKit()}>
-                  {hud.campKit === "intact" ? "Camp clothes" : hud.campKit === "partial" ? (hud.campKitTarget === "underwear" ? "Camp clothes (partial)" : "Field kit (partial)") : "Field kit"}
+                <HudButton tone="accent" disabled={!hud.canHub} aria-label={`Swap camp clothes and field kit. Field kit on ${hud.campKitCount} of 3.`} aria-pressed={hud.campKitCount === 3 ? true : hud.campKitCount > 0 ? "mixed" : false} onClick={() => gameRef.current?.swapKit()}>
+                  {hud.campKitTarget === "intact"
+                    ? hud.campKitCount === 3
+                      ? "Camp clothes (3/3)"
+                      : `Cancel field kit (${hud.campKitCount}/3)`
+                    : hud.campKitCount === 0
+                      ? "Field kit (0/3)"
+                      : `Camp clothes (${hud.campKitCount}/3 in kit)`}
                 </HudButton>
                 <HudButton tone="accent" disabled={!hud.canHub} aria-label="Deploy to Forest Ridge" onClick={() => gameRef.current?.deploy()}>
                   <Shield className="size-4" aria-hidden />

@@ -13,7 +13,7 @@ test("kit toggle label flips only after a kit is actually worn", () => {
   // wear is its own "partial" state — the label claims field kit only
   // when all three wear it.
   assert.match(ridge, /campKitShown=`underwear`;/);
-  assert.match(ridge, /this\.wearField\(id,next\)&&worn\+\+;this\.campKitShown=worn===3\?next:worn===0\?this\.campKitShown:`partial`;/);
+  assert.match(ridge, /this\.campKitShown=inKit===3\?`intact`:inKit===0\?`underwear`:`partial`;/); // round 9 actual count
   assert.match(ridge, /campKit:this\.campKitShown\?\?this\.campWear/);
   assert.doesNotMatch(ridge, /campKit:this\.campWear/);
   // A kit arriving after the request updates the shown state then, and re-emits.

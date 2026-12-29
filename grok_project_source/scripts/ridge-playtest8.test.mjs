@@ -13,7 +13,7 @@ const sw = read("../public/sw.js");
 
 test("Maya head-fix URLs stay versioned", () => {
   assert.equal(ridge.match(/maya-head-20261228/g).length, 4);
-  assert.match(sw, /const VERSION = "creamy-v8-[0-9a-f]{8}"/);
+  assert.match(sw, /const VERSION = "creamy-v\d+-[0-9a-f]{8}"/); // v9 round 9
 });
 
 test("kit partial state carries its direction; label follows it", () => {
@@ -23,15 +23,15 @@ test("kit partial state carries its direction; label follows it", () => {
   // Arrival completion recomputes toward the target in enterCampVisual,
   // so a late camp body finishes a partial camp-clothes swap too.
   assert.match(ridge, /let tgt=this\.campKitTarget\|\|this\.campWear/);
-  assert.match(index, /hud\.campKitTarget === "underwear" \? "Camp clothes \(partial\)" : "Field kit \(partial\)"/);
-  assert.match(index, /campKit === "partial" \? "mixed"/);
+  assert.match(index, /Cancel field kit/); // round 9: n/3 + cancel label
+  assert.match(index, /campKitCount > 0 \? "mixed"/);
   assert.match(dts, /campKitTarget: string;/);
 });
 
 test("retry success is cached; corrupt cache evicted; no Cache API is fine", () => {
   // Cache write happens after a successful parse, on any attempt — not
   // only attempt 1, and not before the body is known good.
-  assert.match(ridge, /if\(cache&&!fromCache\)\{try\{await cache\.put\(e,new Response\(buf/);
+  assert.match(ridge, /if\(cache&&!fromCache\)\{try\{await race\(cache\.put\(e,new Response\(buf/); // round 9 timeout race
   assert.ok(!ridge.includes("if(cache&&i===1)"), "attempt-1-only caching gone");
   assert.match(ridge, /if\(fromCache&&cache\)cache\.delete\(e\)\.catch/);
   assert.match(ridge, /typeof caches!==`undefined`/);
