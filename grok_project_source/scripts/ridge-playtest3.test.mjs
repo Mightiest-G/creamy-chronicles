@@ -24,7 +24,7 @@ test("camp kit swap announces after load and bodies match campWear", () => {
   assert.match(ridge, /Field kit is on all three\./);
   assert.match(ridge, /wearField\(id,`intact`\)&&worn\+\+/);
   assert.match(ridge, /enterCampVisual\(\)\{if\(this\.mode!==`tactics`\)for\(let id of\[`valerie`,`maya`,`bianca`\]\)this\.wearField\(id,this\.campWear/);
-  assert.match(ridge, /this\.campWear=`underwear`,this\.mode=`hub`/);
+  assert.match(ridge, /this\.campWear=`underwear`,this\.campKitShown=`underwear`,this\.mode=`hub`/);
 });
 
 test("brief Enter/Space with no save never claims a save loaded", () => {
@@ -39,7 +39,7 @@ test("service worker precaches shell, runtime-caches R2, and is registered", () 
   assert.match(sw, /skipWaiting/);
   assert.match(sw, /clients\.claim/);
   assert.match(sw, /\.r2\.dev/);
-  assert.match(index, /serviceWorker\.register\("\/sw\.js"\)/);
+  assert.match(index, /\.register\("\/sw\.js", \{ updateViaCache: "none" \}\)/);
   // precached ridge version must match the loader's version
   const v = loadRidge.match(/ridge\.js\?v=([\w-]+)/)[1];
   assert.ok(sw.includes(`/game/ridge.js?v=${v}`), `sw precaches ridge ${v}`);

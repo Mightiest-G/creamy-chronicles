@@ -132,7 +132,7 @@ function Home() {
         inert={overlayOpen}
         tabIndex={0}
         role="application"
-        aria-label="Creamy Chronicles tactics board at Forest Ridge. Arrow keys or W A S D choose a tile, Enter confirms, B sets an ambush, H holds, C returns to camp, R resets, Escape pauses. In camp, T talks, K swaps camp clothes and field kit, G deploys."
+        aria-label="Creamy Chronicles tactics board at Forest Ridge. Tap a tile to move or fire, drag to orbit, pinch to zoom, and use the on-screen buttons to act. Arrow keys or W A S D choose a tile, Enter confirms, B sets an ambush, H holds, C returns to camp, R resets, Escape pauses. In camp, T talks, K swaps camp clothes and field kit, G deploys."
         className="absolute inset-0 h-full w-full touch-none"
       />
       <p className="sr-only" role="status" aria-live="polite">
@@ -264,7 +264,10 @@ function Home() {
                 </HudButton>
               </div>
             )}
-            <p className="mt-2 text-xs text-muted">Keys: T talk · K kit · G deploy · arrows/WASD tile · Enter confirm · B ambush · H hold · C camp · R reset · Esc pause</p>
+            <p className="mt-2 text-xs text-muted">
+              <span className="hidden [@media(pointer:coarse)]:inline">Touch: tap a green tile to move, a red tile to fire · drag to orbit · pinch to zoom · tap the buttons above to talk, swap kit, deploy, ambush, hold, or camp</span>
+              <span className="[@media(pointer:coarse)]:hidden">Keys: T talk · K kit · G deploy · arrows/WASD tile · Enter confirm · B ambush · H hold · C camp · R reset · Esc pause</span>
+            </p>
             {hud.log.length > 0 && (
               <div
                 className="mt-2 max-h-10 space-y-1 overflow-auto text-xs text-muted sm:max-h-24 sm:text-sm"

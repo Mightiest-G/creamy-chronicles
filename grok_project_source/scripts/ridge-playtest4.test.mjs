@@ -45,7 +45,15 @@ test("offline: install precaches the hashed bundle, CSS and route chunk", async 
     keys: async () => [...stores.keys()],
     delete: async (name) => stores.delete(name),
   };
-  vm.runInNewContext(sw, { self, caches, fetch: fetchStub, URL, Response, console });
+  // The SW precaches with `new Request(url, { cache: "reload" })`; in a
+  // browser relative URLs resolve against the SW scope, in Node they need
+  // an explicit base.
+  class SwRequest extends Request {
+    constructor(input, init) {
+      super(new URL(input, "https://creamy.example"), init);
+    }
+  }
+  vm.runInNewContext(sw, { self, caches, fetch: fetchStub, URL, Response, Request: SwRequest, console });
 
   let installed;
   handlers.install({ waitUntil: (p) => (installed = p) });
