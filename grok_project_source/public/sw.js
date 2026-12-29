@@ -28,13 +28,13 @@
    URLs) instead of being deleted and re-downloaded every release,
    and the newest old runtime is kept one generation so pre-versioning
    audio entries can migrate instead of re-downloading. */
-const VERSION = "creamy-v10-1b04865b";
+const VERSION = "creamy-v11-1a683c44";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = "creamy-runtime-v1";
 const AUDIO_VERSION = "20261229";
 const PRECACHE = [
   "/",
-  "/game/ridge.js?v=20261229-1b04865b",
+  "/game/ridge.js?v=20261229-1a683c44",
   "/game/meshopt_decoder.module.js",
   "/favicon.svg",
   "/__grok/manifest.webmanifest",
@@ -55,11 +55,20 @@ function timeoutSignal() {
 }
 
 async function precacheOne(cache, url) {
-  const res = await fetch(url, {
-    credentials: "same-origin",
-    cache: "reload",
-    signal: timeoutSignal(),
-  });
+  let res;
+  try {
+    res = await fetch(url, {
+      credentials: "same-origin",
+      cache: "reload",
+      signal: timeoutSignal(),
+    });
+  } catch (err) {
+    // Timeout aborts surface as AbortError/TimeoutError: name the real
+    // cause (still fail-closed) instead of a bare abort in the console.
+    if (err && (err.name === "AbortError" || err.name === "TimeoutError"))
+      throw new Error(`precache ${url}: timed out`);
+    throw err;
+  }
   if (!res.ok) throw new Error(`precache ${url}: ${res.status}`);
   await cache.put(url, res);
 }
@@ -73,11 +82,18 @@ async function precacheShell(cache) {
   await Promise.all(critical.map((url) => precacheOne(cache, url)));
   // Hashed bundle/CSS names change every build; discover them from the
   // document the server actually serves, not a baked-in list.
-  const res = await fetch("/", {
-    credentials: "same-origin",
-    cache: "reload",
-    signal: timeoutSignal(),
-  });
+  let res;
+  try {
+    res = await fetch("/", {
+      credentials: "same-origin",
+      cache: "reload",
+      signal: timeoutSignal(),
+    });
+  } catch (err) {
+    if (err && (err.name === "AbortError" || err.name === "TimeoutError"))
+      throw new Error("precache /: timed out");
+    throw err;
+  }
   if (!res.ok) throw new Error(`precache /: ${res.status}`);
   const copy = res.clone();
   const html = await res.text();
@@ -93,7 +109,14 @@ async function precacheShell(cache) {
   const chunks = new Set();
   for (const url of urls) {
     if (!url.endsWith(".js")) continue;
-    const jsRes = await fetch(url, { cache: "reload", signal: timeoutSignal() });
+    let jsRes;
+    try {
+      jsRes = await fetch(url, { cache: "reload", signal: timeoutSignal() });
+    } catch (err) {
+      if (err && (err.name === "AbortError" || err.name === "TimeoutError"))
+        throw new Error(`precache chunk scan ${url}: timed out`);
+      throw err;
+    }
     if (!jsRes.ok) throw new Error(`precache chunk scan ${url}: ${jsRes.status}`);
     const js = await jsRes.text();
     for (const m of js.matchAll(/assets\/[\w.-]+\.(?:js|css)/g)) {
@@ -205,7 +228,18 @@ async function cacheFirst(request, cacheName) {
       return migrated;
     }
   }
-  const res = await fetch(request);
+  let res;
+  try {
+    res = await fetch(request);
+  } catch {
+    // Aborted (navigation away, timeout) or offline with nothing
+    // cached: answer 503 instead of rejecting respondWith with a
+    // bare AbortError the page cannot act on.
+    return new Response("Offline and not downloaded yet.", {
+      status: 503,
+      headers: { "Content-Type": "text/plain" },
+    });
+  }
   if (res.ok || res.type === "opaque") {
     cache.put(request, res.clone()).catch(() => {});
   }
@@ -229,7 +263,15 @@ async function rangeFromCache(request, cacheName) {
     if (full) cache.put(request.url, full.clone()).catch(() => {});
   }
   if (!full) {
-    const res = await fetch(request.url);
+    let res;
+    try {
+      res = await fetch(request.url);
+    } catch {
+      return new Response("Offline and not downloaded yet.", {
+        status: 503,
+        headers: { "Content-Type": "text/plain" },
+      });
+    }
     if (!res.ok) return res;
     cache.put(request.url, res.clone()).catch(() => {});
     full = res;
@@ -277,7 +319,12 @@ async function networkFirst(request, fallbackUrl) {
       (await cache.match(request)) ||
       (fallbackUrl && (await cache.match(fallbackUrl)));
     if (hit) return hit;
-    throw err;
+    // Nothing cached and the network aborted/failed: a plain offline
+    // answer beats rejecting the navigation with AbortError.
+    return new Response(
+      "<!doctype html><title>Creamy Chronicles offline</title><p>You are offline and the game has not downloaded yet. Reconnect and reload.</p>",
+      { status: 503, headers: { "Content-Type": "text/html" } },
+    );
   }
 }
 

@@ -201,3 +201,19 @@ keys with older exports.
   big % is visual-only.
 - Maya mouth notch / face sculpt / hair color still NOT changed —
   needs Gabriel's eye verdict (see second playtest note).
+
+## Eleventh playtest fix (2026-12-29)
+
+- Pause width: the Pause/Resume button is `shrink-0` so the status
+  pill squeezing the header row can no longer shrink it below its
+  44px width; the title block is `min-w-0`. The Paused dialog is
+  bounded to `min(24rem, 100vw-2rem)` wide and `100dvh-2rem` tall
+  with internal scroll, so it fits narrow/short-landscape screens.
+- AbortError handling: the service worker answers 503 (offline copy)
+  instead of rejecting `respondWith` with a bare AbortError when a
+  navigation/asset/range fetch aborts with nothing cached; precache
+  timeouts are named (`precache …: timed out`) and still fail the
+  install closed. In ridge.js a model fetch abort from the stall
+  timer is normalized to `download stalled`, and a load failing
+  after dispose no longer logs, flags error, or announces. Audio
+  `play()` interruptions remain caught. creamy-v11.

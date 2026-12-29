@@ -158,7 +158,7 @@ function Home() {
       <div inert={overlayOpen} style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))", paddingRight: "max(0.75rem, env(safe-area-inset-right))", paddingBottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 3.5rem)", paddingLeft: "max(0.75rem, env(safe-area-inset-left))" }} className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between gap-3 [@media(orientation:landscape)_and_(max-height:560px)]:flex-row [@media(orientation:landscape)_and_(max-height:560px)]:items-start">
         <div className="flex w-full items-start justify-between gap-3 [@media(orientation:landscape)_and_(max-height:560px)]:max-w-[15rem] [@media(orientation:landscape)_and_(max-height:560px)]:flex-col">
           <div className="pointer-events-auto flex max-w-[16rem] items-center gap-2 rounded-xl border border-line bg-surface/90 px-3 py-2 backdrop-blur-sm">
-            <div>
+            <div className="min-w-0">
               <p className="font-display text-xl leading-none text-accent">Creamy Chronicles</p>
               <p className="mt-1 text-sm text-muted">{title}</p>
             </div>
@@ -168,7 +168,7 @@ function Home() {
                 aria-label={hud.paused ? "Resume" : "Pause"}
                 aria-pressed={hud.paused}
                 onClick={(e) => { gameRef.current?.togglePause(); if (e.detail > 0) e.currentTarget.blur(); }}
-                className="inline-flex size-11 items-center justify-center rounded-lg border border-line bg-bg/70 text-fg hover:border-accent hover:text-accent"
+                className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-bg/70 text-fg hover:border-accent hover:text-accent"
               >
                 {hud.paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
               </button>
@@ -312,7 +312,7 @@ function Home() {
       )}
       {hud.paused && hud.ended === "none" && (
         <div ref={overlayRef} className="absolute inset-0 z-30 flex items-center justify-center bg-bg/75 p-4" data-hud>
-          <section role="dialog" aria-modal="true" aria-label="Paused" className="w-full max-w-sm rounded-xl border border-line bg-surface p-5">
+          <section role="dialog" aria-modal="true" aria-label="Paused" className="max-h-[calc(100dvh-2rem)] w-[min(24rem,calc(100vw-2rem))] overflow-auto rounded-xl border border-line bg-surface p-5">
             <p className="text-xs tracking-wide text-accent uppercase">Paused</p>
             <h2 className="mt-1 font-display text-3xl leading-tight text-fg">Hold fire</h2>
             <p className="mt-3 text-sm text-muted">The ridge waits. Resume, or leave the line.</p>
