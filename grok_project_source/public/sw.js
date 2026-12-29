@@ -1,7 +1,9 @@
 /* Creamy Chronicles service worker: installable + offline shell.
-   Models/audio live on R2 and are runtime-cached cache-first, so a
-   second visit (or an offline relaunch after one online play) works
-   without re-downloading ~49 MB of models.
+   Audio lives on R2 and is runtime-cached cache-first here; models are
+   cached once by the page loader (creamy-models-v2), not duplicated in
+   this worker's runtime cache, so a second visit (or an offline
+   relaunch after one online play) works without re-downloading ~49 MB
+   of models or storing them twice.
 
    Fifth playtest fix: the cache name carries the ridge.js content
    hash and every match is exact including the query string, so bumping
@@ -14,12 +16,12 @@
    at bundles that were never cached (blank page). Install now
    fetches the document, precaches every hashed asset it references,
    and follows one level of chunk references inside those scripts. */
-const VERSION = "creamy-v6-757b677c";
+const VERSION = "creamy-v7-75124636";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 const PRECACHE = [
   "/",
-  "/game/ridge.js?v=20261229-757b677c",
+  "/game/ridge.js?v=20261229-75124636",
   "/game/meshopt_decoder.module.js",
   "/favicon.svg",
   "/__grok/manifest.webmanifest",
@@ -182,7 +184,7 @@ self.addEventListener("fetch", (event) => {
     return;
   }
   if (request.headers.get("range")) {
-    if (url.hostname.endsWith(".r2.dev")) {
+    if (url.hostname.endsWith(".r2.dev") && !url.pathname.endsWith(".glb")) {
       event.respondWith(rangeFromCache(request, RUNTIME));
     }
     return;
@@ -200,8 +202,13 @@ self.addEventListener("fetch", (event) => {
     }
     return;
   }
-  // R2 models + audio: cache-first so offline play works after one load.
+  // R2 audio: cache-first so offline play works after one load.
+  // Models (.glb) are NOT cached here (seventh playtest fix): the page
+  // loader already stores them in its own creamy-models-v2 cache, and the
+  // worker caching the same fetch response doubled ~49 MB of model
+  // storage on the device. One owner: the page cache.
   if (url.hostname.endsWith(".r2.dev")) {
+    if (url.pathname.endsWith(".glb")) return;
     event.respondWith(cacheFirst(request, RUNTIME));
     return;
   }

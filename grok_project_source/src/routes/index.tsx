@@ -138,7 +138,7 @@ function Home() {
       <p className="sr-only" role="status" aria-live="polite">
         {hud.announce}
       </p>
-      <div inert={overlayOpen} className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between gap-3 p-3 [@media(orientation:landscape)_and_(max-height:560px)]:flex-row [@media(orientation:landscape)_and_(max-height:560px)]:items-start sm:p-4">
+      <div inert={overlayOpen} style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))", paddingRight: "max(0.75rem, env(safe-area-inset-right))", paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))", paddingLeft: "max(0.75rem, env(safe-area-inset-left))" }} className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between gap-3 [@media(orientation:landscape)_and_(max-height:560px)]:flex-row [@media(orientation:landscape)_and_(max-height:560px)]:items-start">
         <div className="flex w-full items-start justify-between gap-3 [@media(orientation:landscape)_and_(max-height:560px)]:max-w-[15rem] [@media(orientation:landscape)_and_(max-height:560px)]:flex-col">
           <div className="pointer-events-auto flex max-w-[16rem] items-center gap-2 rounded-xl border border-line bg-surface/90 px-3 py-2 backdrop-blur-sm">
             <div>
@@ -221,8 +221,8 @@ function Home() {
                   <MessageSquare className="size-4" aria-hidden />
                   Talk
                 </HudButton>
-                <HudButton tone="accent" disabled={!hud.canHub} aria-label="Swap camp clothes and field kit" aria-pressed={hud.campKit === "intact"} onClick={() => gameRef.current?.swapKit()}>
-                  {hud.campKit === "intact" ? "Camp clothes" : "Field kit"}
+                <HudButton tone="accent" disabled={!hud.canHub} aria-label="Swap camp clothes and field kit" aria-pressed={hud.campKit === "intact" ? true : hud.campKit === "partial" ? "mixed" : false} onClick={() => gameRef.current?.swapKit()}>
+                  {hud.campKit === "intact" ? "Camp clothes" : hud.campKit === "partial" ? "Field kit (partial)" : "Field kit"}
                 </HudButton>
                 <HudButton tone="accent" disabled={!hud.canHub} aria-label="Deploy to Forest Ridge" onClick={() => gameRef.current?.deploy()}>
                   <Shield className="size-4" aria-hidden />

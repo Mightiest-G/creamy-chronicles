@@ -120,7 +120,7 @@ test("announcements are immediate, batched only within the moment", () => {
 });
 
 test("Start over a save asks first; tampered saves display what loads", () => {
-  assert.match(ridge, /let armed=!1;i\.addEventListener\(`click`,\(\)=>\{if\(e&&!armed\)/);
+  assert.match(ridge, /let armed=!1,armTimer=0,disarm=\(\)=>/); // seventh: arm disarms
   assert.match(ridge, /will be erased — press again to confirm/);
   // One validator feeds title display, _hasSave and load().
   assert.match(ridge, /_readSave\(\)\{/);
@@ -131,7 +131,7 @@ test("Start over a save asks first; tampered saves display what loads", () => {
 });
 
 test("kit button reports pressed state; talk loyalty clamps at 5", () => {
-  assert.match(index, /aria-label="Swap camp clothes and field kit" aria-pressed=\{hud\.campKit === "intact"\}/);
+  assert.match(index, /aria-label="Swap camp clothes and field kit" aria-pressed=\{hud\.campKit === "intact" \? true : hud\.campKit === "partial" \? "mixed" : false\}/); // seventh: partial=mixed
   assert.match(ridge, /gain=this\.loyalty>=5\?0:/);
   assert.match(ridge, /n<5&&\(this\.loyalty=Math\.min\(5,n\+gain\)\)/);
 });

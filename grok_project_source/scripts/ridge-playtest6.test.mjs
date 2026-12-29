@@ -9,17 +9,16 @@ const index = read("../src/routes/index.tsx");
 test("kit toggle label flips only after a kit is actually worn", () => {
   // Desired wear (campWear) may be requested before the field kits land;
   // the HUD label/aria-pressed read campKitShown, which only moves when
-  // wearField actually put a kit on somebody.
+  // wearField actually put a kit on somebody. Seventh playtest: partial
+  // wear is its own "partial" state — the label claims field kit only
+  // when all three wear it.
   assert.match(ridge, /campKitShown=`underwear`;/);
-  assert.match(ridge, /this\.wearField\(id,next\)&&worn\+\+;worn>0&&\(this\.campKitShown=next\)/);
+  assert.match(ridge, /this\.wearField\(id,next\)&&worn\+\+;this\.campKitShown=worn===3\?next:worn===0\?this\.campKitShown:`partial`;/);
   assert.match(ridge, /campKit:this\.campKitShown\?\?this\.campWear/);
   assert.doesNotMatch(ridge, /campKit:this\.campWear/);
-  // A kit arriving after the request flips the label then, and re-emits.
-  assert.match(
-    ridge,
-    /this\.wearField\(who,`intact`\)&&\(this\.campKitShown=`intact`\),this\.enterCampVisual\(\),this\.emit\(\)/,
-  );
-  assert.match(ridge, /worn>0&&\(this\.campKitShown=`intact`\);this\.enterCampVisual\(\)/);
+  // A kit arriving after the request updates the shown state then, and re-emits.
+  assert.match(ridge, /this\.wearField\(who,`intact`\)&&\(this\.campKitShown=\[`valerie`,`maya`,`bianca`\]\.every/);
+  assert.match(ridge, /this\.campKitShown=worn===3\?`intact`:worn===0\?`underwear`:`partial`;this\.enterCampVisual\(\)/);
   // Returning to camp resets the shown kit with the desired one.
   assert.match(ridge, /this\.campWear=`underwear`,this\.campKitShown=`underwear`,this\.mode=`hub`/);
 });

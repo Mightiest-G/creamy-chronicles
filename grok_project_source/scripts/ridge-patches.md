@@ -114,3 +114,34 @@ keys with older exports.
 - C / Camp during the enemy turn queues the return to camp (button
   shows "Camp queued", `aria-pressed`, press again to cancel) and
   announces it, instead of dropping the press.
+
+## Seventh playtest fix (2026-12-29)
+
+- Maya's head fix was re-uploaded under the same R2 keys, and both caches
+  (page `creamy-models-v2`, SW runtime) are cache-first by exact URL, so
+  returning players kept the old head forever. Maya's three model URLs
+  (camp, intact, damaged) now carry `?v=maya-head-20261228`; other models
+  keep stable URLs and their cache. The loader drops the stale
+  unversioned Maya entry and its retry separator handles versioned URLs.
+- Double storage deduped: the SW no longer caches `.glb` responses (the
+  page loader's `creamy-models-v2` is the single model cache; the worker
+  caching the same fetch doubled ~49 MB). SW still caches R2 audio and
+  answers its range requests. SW bumped to `creamy-v7-<ridge hash>`.
+- Safe-area: `viewport-fit=cover`, HUD container and title/loading/audio
+  buttons pad by `env(safe-area-inset-*)`.
+- Audio toggles truthful: toggling music on while the tab is hidden no
+  longer starts playback; the BGM fade interval is owned/cleared so it
+  cannot leak or strand volume at 0 when music is off (off sets volume
+  0.3 on the paused element, on restores it).
+- Kit partial arrival: `campKitShown` is `partial` until all three wear
+  the field kit (was: first arrival claimed field kit for the squad);
+  HUD button reads "Field kit (partial)" with `aria-pressed="mixed"`,
+  and each arrival announces "field kit on N of 3".
+- Start-over confirm disarms after 6 s, on blur, and when Load is chosen
+  (was: armed forever until pressed again).
+- Contrast: title note/disabled text `#777` (4.09:1) -> `#a8a294`
+  (>=4.5:1 on the title background).
+- rAF: paused loop renders one frame then idles (was full-scene render
+  every frame while paused); resize while paused repaints once.
+- Maya mouth notch / face sculpt / hair color still NOT changed — needs
+  Gabriel's eye verdict (see second playtest note).
