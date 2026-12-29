@@ -3,18 +3,23 @@
    second visit (or an offline relaunch after one online play) works
    without re-downloading ~49 MB of models.
 
+   Fifth playtest fix: the cache name carries the ridge.js content
+   hash and every match is exact including the query string, so bumping
+   ?v=<hash> can never be answered by the previous ridge from a
+   fixed-name cache. Activation prunes every older generation.
+
    Fourth playtest fix: the first visit loads the hashed /assets/*
    bundle + CSS before this worker controls the page, so runtime
    caching alone left an offline relaunch with cached HTML pointing
    at bundles that were never cached (blank page). Install now
    fetches the document, precaches every hashed asset it references,
    and follows one level of chunk references inside those scripts. */
-const VERSION = "creamy-v4";
+const VERSION = "creamy-v5-f144a249";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 const PRECACHE = [
   "/",
-  "/game/ridge.js?v=20261228d-playtest4",
+  "/game/ridge.js?v=20261229-f144a249",
   "/game/meshopt_decoder.module.js",
   "/favicon.svg",
   "/__grok/manifest.webmanifest",
@@ -24,11 +29,13 @@ const PRECACHE = [
 ];
 
 async function precacheShell(cache) {
-  await Promise.allSettled(PRECACHE.map((url) => cache.add(url)));
+  await Promise.allSettled(
+    PRECACHE.map((url) => cache.add(new Request(url, { cache: "reload" }))),
+  );
   // Hashed bundle/CSS names change every build; discover them from the
   // document the server actually serves, not a baked-in list.
   try {
-    const res = await fetch("/", { credentials: "same-origin" });
+    const res = await fetch("/", { credentials: "same-origin", cache: "reload" });
     if (!res.ok) return;
     const copy = res.clone();
     const html = await res.text();
@@ -37,14 +44,16 @@ async function precacheShell(cache) {
     for (const m of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
       urls.add(m[1]);
     }
-    await Promise.allSettled([...urls].map((url) => cache.add(url)));
+    await Promise.allSettled(
+      [...urls].map((url) => cache.add(new Request(url, { cache: "reload" }))),
+    );
     // Route chunks are referenced from inside the entry bundle, not the
     // HTML; follow those references so the offline shell can boot.
     const chunks = new Set();
     for (const url of urls) {
       if (!url.endsWith(".js")) continue;
       try {
-        const js = await (await fetch(url)).text();
+        const js = await (await fetch(url, { cache: "reload" })).text();
         for (const m of js.matchAll(/assets\/[\w.-]+\.(?:js|css)/g)) {
           const chunk = `/${m[0]}`;
           if (!urls.has(chunk)) chunks.add(chunk);
@@ -53,7 +62,9 @@ async function precacheShell(cache) {
         // One unreadable bundle must not sink the whole install.
       }
     }
-    await Promise.allSettled([...chunks].map((url) => cache.add(url)));
+    await Promise.allSettled(
+      [...chunks].map((url) => cache.add(new Request(url, { cache: "reload" }))),
+    );
   } catch {
     // Offline install attempt: the static precache above is the floor.
   }
@@ -80,7 +91,7 @@ self.addEventListener("activate", (event) => {
             // deploy would re-download the models.
             .filter(
               (key) =>
-                /^creamy-v\d+-(shell|runtime)$/.test(key) &&
+                /^creamy-v\d+.*-(shell|runtime)$/.test(key) &&
                 key !== SHELL &&
                 key !== RUNTIME,
             )
@@ -93,7 +104,7 @@ self.addEventListener("activate", (event) => {
 
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
-  const hit = await cache.match(request, { ignoreSearch: true });
+  const hit = await cache.match(request);
   if (hit) return hit;
   const res = await fetch(request);
   if (res.ok || res.type === "opaque") {
@@ -107,7 +118,7 @@ async function cacheFirst(request, cacheName) {
    audio keeps working offline instead of bypassing the cache. */
 async function rangeFromCache(request, cacheName) {
   const cache = await caches.open(cacheName);
-  let full = await cache.match(request.url, { ignoreSearch: true });
+  let full = await cache.match(request.url);
   if (!full) {
     const res = await fetch(request.url);
     if (!res.ok) return res;
@@ -154,7 +165,7 @@ async function networkFirst(request, fallbackUrl) {
     return res;
   } catch (err) {
     const hit =
-      (await cache.match(request, { ignoreSearch: true })) ||
+      (await cache.match(request)) ||
       (fallbackUrl && (await cache.match(fallbackUrl)));
     if (hit) return hit;
     throw err;

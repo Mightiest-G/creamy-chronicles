@@ -60,7 +60,10 @@ function Home() {
 
   useEffect(() => {
     if (import.meta.env.PROD && "serviceWorker" in navigator) {
-      navigator.serviceWorker.register("/sw.js").catch((err: unknown) => console.error("Service worker registration failed", err));
+      navigator.serviceWorker
+        .register("/sw.js", { updateViaCache: "none" })
+        .then((reg) => reg.update())
+        .catch((err: unknown) => console.error("Service worker registration failed", err));
     }
   }, []);
 
@@ -90,12 +93,43 @@ function Home() {
     };
   }, []);
 
+  const overlayOpen = hud.ended !== "none" || hud.paused;
+  const overlayRef = useRef<HTMLDivElement>(null);
+  const wasOverlayRef = useRef(false);
+  useEffect(() => {
+    const audio = document.querySelector<HTMLElement>("[data-creamy-audio]");
+    if (audio) audio.inert = overlayOpen;
+    if (overlayOpen) {
+      wasOverlayRef.current = true;
+      overlayRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
+      const trap = (e: KeyboardEvent) => {
+        if (e.key !== "Tab" || !overlayRef.current) return;
+        const btns = [...overlayRef.current.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
+        if (!btns.length) return;
+        const first = btns[0];
+        const last = btns[btns.length - 1];
+        if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+      };
+      document.addEventListener("keydown", trap, true);
+      return () => document.removeEventListener("keydown", trap, true);
+    }
+    if (wasOverlayRef.current) {
+      wasOverlayRef.current = false;
+      // Overlay unmounted (resume/camp/reset): focus would fall to <body>.
+      if (!document.activeElement || document.activeElement === document.body) {
+        document.querySelector("canvas")?.focus({ preventScroll: true });
+      }
+    }
+  }, [overlayOpen, hud.ended]);
+
   const title = hud.mode === "brief" ? "Forest Ridge · Evening brief" : hud.mode === "hub" ? "Forest Ridge · Camp" : "Forest Ridge";
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-bg text-fg">
       <canvas
         ref={canvasRef}
+        inert={overlayOpen}
         tabIndex={0}
         role="application"
         aria-label="Creamy Chronicles tactics board at Forest Ridge. Arrow keys or W A S D choose a tile, Enter confirms, B sets an ambush, H holds, C returns to camp, R resets, Escape pauses. In camp, T talks, K swaps camp clothes and field kit, G deploys."
@@ -104,7 +138,7 @@ function Home() {
       <p className="sr-only" role="status" aria-live="polite">
         {hud.announce}
       </p>
-      <div className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between gap-3 p-3 [@media(orientation:landscape)_and_(max-height:560px)]:flex-row [@media(orientation:landscape)_and_(max-height:560px)]:items-start sm:p-4">
+      <div inert={overlayOpen} className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between gap-3 p-3 [@media(orientation:landscape)_and_(max-height:560px)]:flex-row [@media(orientation:landscape)_and_(max-height:560px)]:items-start sm:p-4">
         <div className="flex w-full items-start justify-between gap-3 [@media(orientation:landscape)_and_(max-height:560px)]:max-w-[15rem] [@media(orientation:landscape)_and_(max-height:560px)]:flex-col">
           <div className="pointer-events-auto flex max-w-[16rem] items-center gap-2 rounded-xl border border-line bg-surface/90 px-3 py-2 backdrop-blur-sm">
             <div>
@@ -124,8 +158,6 @@ function Home() {
             )}
           </div>
           <p
-            role="status"
-            aria-live="polite"
             className={`pointer-events-auto max-w-xs rounded-xl border border-line bg-surface/90 px-3 py-2 text-sm backdrop-blur-sm ${hud.error ? "text-danger" : "text-muted"}`}
           >
             {hud.status}
@@ -180,7 +212,7 @@ function Home() {
                 <> Cursor tile {hud.cursor.x},{hud.cursor.y}.</>
               )}
             </p>
-            <p className="mt-1 text-sm font-medium text-fg" role="status">
+            <p className="mt-1 text-sm font-medium text-fg">
               {hud.turn}
             </p>
             {hud.mode === "hub" ? (
@@ -236,9 +268,8 @@ function Home() {
             {hud.log.length > 0 && (
               <div
                 className="mt-2 max-h-10 space-y-1 overflow-auto text-xs text-muted sm:max-h-24 sm:text-sm"
-                role="log"
+                role="group"
                 aria-label="Battle log"
-                aria-live="polite"
               >
                 {hud.log.map((line, i) => (
                   <p key={i}>{line}</p>
@@ -254,8 +285,8 @@ function Home() {
         </p>
       )}
       {hud.paused && hud.ended === "none" && (
-        <div className="absolute inset-0 z-30 flex items-center justify-center bg-bg/75 p-4" data-hud>
-          <section className="w-full max-w-sm rounded-xl border border-line bg-surface p-5">
+        <div ref={overlayRef} className="absolute inset-0 z-30 flex items-center justify-center bg-bg/75 p-4" data-hud>
+          <section role="dialog" aria-modal="true" aria-label="Paused" className="w-full max-w-sm rounded-xl border border-line bg-surface p-5">
             <p className="text-xs tracking-wide text-accent uppercase">Paused</p>
             <h2 className="mt-1 font-display text-3xl leading-tight text-fg">Hold fire</h2>
             <p className="mt-3 text-sm text-muted">The ridge waits. Resume, or leave the line.</p>
@@ -281,8 +312,8 @@ function Home() {
         </div>
       )}
       {hud.ended === "down" && (
-        <div className="absolute inset-0 z-30 flex items-end justify-center bg-bg/55 p-4 sm:items-center" data-hud>
-          <section className="w-full max-w-sm rounded-xl border border-line bg-surface p-5">
+        <div ref={overlayRef} className="absolute inset-0 z-30 flex items-end justify-center bg-bg/55 p-4 sm:items-center" data-hud>
+          <section role="dialog" aria-modal="true" aria-label="Game over — Valerie is down" className="w-full max-w-sm rounded-xl border border-line bg-surface p-5">
             <p className="text-xs tracking-wide text-danger uppercase">Game over</p>
             <h2 className="mt-1 font-display text-3xl leading-tight text-fg">Valerie is down</h2>
             <p className="mt-3 text-sm text-muted">She dropped flat in the dirt. The kit did not hold.</p>
@@ -300,8 +331,8 @@ function Home() {
         </div>
       )}
       {hud.ended === "clear" && (
-        <div className="absolute inset-0 z-30 flex items-end justify-center bg-bg/55 p-4 sm:items-center" data-hud>
-          <section className="w-full max-w-sm rounded-xl border border-line bg-surface p-5">
+        <div ref={overlayRef} className="absolute inset-0 z-30 flex items-end justify-center bg-bg/55 p-4 sm:items-center" data-hud>
+          <section role="dialog" aria-modal="true" aria-label="Ridge clear" className="w-full max-w-sm rounded-xl border border-line bg-surface p-5">
             <p className="text-xs tracking-wide text-ok uppercase">Ridge clear</p>
             <h2 className="mt-1 font-display text-3xl leading-tight text-fg">The timber is quiet</h2>
             <p className="mt-3 text-sm text-muted">

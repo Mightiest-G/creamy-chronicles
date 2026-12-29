@@ -29,7 +29,7 @@ test("offline: install precaches the hashed bundle, CSS and route chunk", async 
     if (!stores.has(name)) stores.set(name, new Map());
     const map = stores.get(name);
     return {
-      add: async (url) => map.set(url, await fetchStub(url)),
+      add: async (req) => { const url = typeof req === "string" ? req : new URL(req.url).pathname + new URL(req.url).search; map.set(url, await fetchStub(url)); },
       put: async (req, res) => map.set(typeof req === "string" ? req : req.url, res),
       match: async (req) => map.get(typeof req === "string" ? req : req.url),
     };
@@ -50,8 +50,9 @@ test("offline: install precaches the hashed bundle, CSS and route chunk", async 
   let installed;
   handlers.install({ waitUntil: (p) => (installed = p) });
   await installed;
-  const shell = stores.get("creamy-v4-shell");
-  assert.ok(shell, "v4 shell cache exists");
+  const version = sw.match(/const VERSION = "([^"]+)"/)[1];
+  const shell = stores.get(`${version}-shell`);
+  assert.ok(shell, "current shell cache exists");
   for (const url of [
     "/",
     "/assets/index-AAA.js",
@@ -72,10 +73,10 @@ test("offline: install precaches the hashed bundle, CSS and route chunk", async 
   await activated;
   assert.ok(!stores.has("creamy-v3-shell"), "old shell deleted");
   assert.ok(stores.has("creamy-models-v2"), "model cache survives");
-  assert.ok(stores.has("creamy-v4-shell"), "current shell kept");
+  assert.ok(stores.has(`${version}-shell`), "current shell kept");
 
   // Offline audio range requests are answered from the cached full file.
-  const runtime = cacheFor("creamy-v4-runtime");
+  const runtime = cacheFor(`${version}-runtime`);
   await runtime.put(
     "https://x.r2.dev/audio/bgm/theme.mp3",
     new Response("0123456789", { headers: { "Content-Type": "audio/mpeg" } }),

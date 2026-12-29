@@ -14,6 +14,8 @@ export default tseslint.config(
       ".vercel/**",
       ".nitro/**",
       "node_modules/**",
+      // Minified game bundle + decoder: linting them is 1,644 noise errors.
+      "public/game/**",
       "src/routeTree.gen.ts",
     ],
   },
