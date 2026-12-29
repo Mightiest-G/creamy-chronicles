@@ -12,16 +12,12 @@ const index = read("../src/routes/index.tsx");
 const root = read("../src/routes/__root.tsx");
 const sw = read("../public/sw.js");
 
-test("Maya model URLs are versioned; other models keep stable cache-first URLs", () => {
-  // Camp body + both field kits carry the head-fix version.
-  assert.match(ridge, /B\+k\+`\.glb`\+\(k===`maya`\?`\?v=maya-head-20261228`:``\)/);
-  assert.match(ridge, /B\+who\+`-`\+kind\+`\.glb`\+\(who===`maya`\?`\?v=maya-head-20261228`:``\)/);
-  // Loading-progress keys match the versioned URLs.
-  assert.equal(ridge.match(/maya-head-20261228/g).length, 4);
-  // Retry separator works on already-versioned URLs; stale unversioned
-  // Maya entries are dropped from the page model cache.
+test("Maya model URLs are versioned (round 10: every model is)", () => {
+  assert.match(ridge, /B\+k\+`\.glb\?v=20261229`/);
+  assert.match(ridge, /B\+who\+`-`\+kind\+`\.glb\?v=20261229`/);
   assert.match(ridge, /e\.includes\(`\?`\)\?`&`:`\?`\}retry=/);
-  assert.match(ridge, /cache\.delete\(e\.split\(`\?`\)\[0\]\)/);
+  // Unversioned entries migrate except Maya's (possible old head).
+  assert.match(ridge, /!e\.includes\(`maya`\)/);
   assert.match(ridge, /creamy-models-v2/);
 });
 

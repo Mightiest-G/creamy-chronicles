@@ -74,7 +74,11 @@ function Home() {
     if (!canvas) return;
     let dead = false;
     let game: Game | null = null;
-    void loadRidge()
+    void loadRidge((attempt, attempts) => {
+        if (!dead) {
+          setHud((h) => ({ ...h, status: `Game download hiccup — trying again (${attempt} of ${attempts})…` }));
+        }
+      })
       .then((mod) => {
         if (dead || !canvasRef.current) return;
         game = new mod.RidgeGame(canvasRef.current, (next) => {
@@ -85,7 +89,7 @@ function Home() {
       .catch((err: unknown) => {
         console.error(err);
         if (!dead) {
-          setHud((h) => ({ ...h, error: true, status: err instanceof Error ? err.message : "Game failed to start." }));
+          setHud((h) => ({ ...h, error: true, status: "Game failed to start after 3 tries — check your connection and reload the page." }));
         }
       });
     return () => {
@@ -131,6 +135,11 @@ function Home() {
   }, [overlayOpen, hud.ended]);
 
   const title = hud.mode === "brief" ? "Forest Ridge · Evening brief" : hud.mode === "hub" ? "Forest Ridge · Camp" : "Forest Ridge";
+  const clampHp = (hp: number, max: number) => Math.max(0, Math.min(Math.max(0, max), Number.isFinite(hp) ? hp : 0));
+  const hpShown = clampHp(hud.hp, hud.maxHp);
+  const mayaShown = clampHp(hud.mayaHp, hud.mayaMax);
+  const biancaShown = clampHp(hud.biancaHp, hud.biancaMax);
+  const loyaltyShown = Math.max(0, Math.min(9999, Math.floor(hud.loyalty) || 0));
 
   return (
     <main className="relative h-dvh w-full overflow-hidden bg-bg text-fg">
@@ -142,7 +151,7 @@ function Home() {
         aria-label="Creamy Chronicles tactics board at Forest Ridge. Tap a tile to move or fire, drag to orbit, pinch to zoom, and use the on-screen buttons to act. Arrow keys or W A S D choose a tile, Enter confirms, B sets an ambush, H holds, C returns to camp, R resets, Escape pauses. In camp, T talks, K swaps camp clothes and field kit, G deploys."
         className="absolute inset-0 h-full w-full touch-none"
       />
-      <p className="sr-only" role="status" aria-live="polite">
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
         {hud.announce}
       </p>
       {/* Bottom padding reserves the fixed audio row (44px + gap) so it never overlaps the HUD panel. */}
@@ -166,7 +175,7 @@ function Home() {
             )}
           </div>
           <p
-            className={`pointer-events-auto max-w-xs rounded-xl border border-line bg-surface/90 px-3 py-2 text-sm backdrop-blur-sm ${hud.error ? "text-danger" : "text-muted"}`}
+            className={`pointer-events-auto min-w-0 max-w-xs rounded-xl break-words border border-line bg-surface/90 px-3 py-2 text-sm backdrop-blur-sm ${hud.error ? "text-danger" : "text-muted"}`}
           >
             {hud.status}
           </p>
@@ -179,7 +188,7 @@ function Home() {
             <div className="flex items-baseline justify-between gap-3">
               <h1 className="font-display text-lg leading-tight text-accent">Capt. Valerie</h1>
               <p className="text-sm text-muted">
-                {hud.hp}/{hud.maxHp}
+                {hpShown}/{hud.maxHp}
               </p>
             </div>
             <div
@@ -188,25 +197,25 @@ function Home() {
               aria-label="Valerie health"
               aria-valuemin={0}
               aria-valuemax={hud.maxHp}
-              aria-valuenow={hud.hp}
+              aria-valuenow={hpShown}
             >
               <div
                 className={hud.low ? "h-full bg-danger" : "h-full bg-ok"}
-                style={{ width: `${Math.max(0, (hud.hp / hud.maxHp) * 100)}%` }}
+                style={{ width: `${hud.maxHp > 0 ? Math.max(0, Math.min(100, (hpShown / hud.maxHp) * 100)) : 0}%` }}
               />
             </div>
             <p className="mt-2 text-sm text-fg">
-              Sgt. Maya <strong className="text-accent">{hud.mayaHp}</strong>
+              Sgt. Maya <strong className="text-accent">{mayaShown}</strong>
               <span className="text-muted">/{hud.mayaMax}</span>
-              {hud.mayaHp <= 0 && <span className="text-danger"> · down</span>}
+              {mayaShown <= 0 && <span className="text-danger"> · down</span>}
             </p>
             <p className="mt-1 text-sm text-fg">
-              Cpl. Bianca <strong className="text-accent">{hud.biancaHp}</strong>
+              Cpl. Bianca <strong className="text-accent">{biancaShown}</strong>
               <span className="text-muted">/{hud.biancaMax}</span>
-              {hud.biancaHp <= 0 && <span className="text-danger"> · down</span>}
+              {biancaShown <= 0 && <span className="text-danger"> · down</span>}
             </p>
             <p className="mt-2 text-sm text-fg">
-              Loyalty <strong className="text-accent">{hud.loyalty}</strong>
+              Loyalty <strong className="text-accent">{loyaltyShown}</strong>
               {hud.partner && <span className="text-ok"> · cover partner</span>}
               {hud.worn && <span className="text-danger"> · plates buckled</span>}
             </p>
@@ -229,7 +238,7 @@ function Home() {
                   <MessageSquare className="size-4" aria-hidden />
                   Talk
                 </HudButton>
-                <HudButton tone="accent" disabled={!hud.canHub} aria-label={`Swap camp clothes and field kit. Field kit on ${hud.campKitCount} of 3.`} aria-pressed={hud.campKitCount === 3 ? true : hud.campKitCount > 0 ? "mixed" : false} onClick={() => gameRef.current?.swapKit()}>
+                <HudButton tone="accent" disabled={!hud.canHub} aria-label={`${hud.campKitTarget === "intact" ? "Cancel field kit and wear camp clothes" : "Wear the field kit"}. Field kit on ${hud.campKitCount} of 3.`} aria-pressed={hud.campKitCount === 3 ? true : hud.campKitCount > 0 ? "mixed" : false} onClick={() => gameRef.current?.swapKit()}>
                   {hud.campKitTarget === "intact"
                     ? hud.campKitCount === 3
                       ? "Camp clothes (3/3)"
@@ -284,9 +293,9 @@ function Home() {
             </p>
             {hud.log.length > 0 && (
               <div
-                className="mt-2 max-h-10 space-y-1 overflow-auto text-xs text-muted sm:max-h-24 sm:text-sm"
+                className="mt-2 max-h-16 space-y-1 overflow-auto text-xs text-muted sm:max-h-24 sm:text-sm"
                 role="group"
-                aria-label="Battle log"
+                aria-label="Battle log, newest first" tabIndex={0}
               >
                 {hud.log.map((line, i) => (
                   <p key={i}>{line}</p>
@@ -297,8 +306,8 @@ function Home() {
         )}
       </div>
       {hud.pct !== null && (
-        <p className="pointer-events-none absolute top-[28%] left-1/2 z-20 -translate-x-1/2 font-display text-5xl text-accent">
-          {hud.pct}%
+        <p aria-hidden="true" className="pointer-events-none absolute top-[28%] left-1/2 z-20 -translate-x-1/2 font-display text-5xl text-accent">
+          {Math.max(0, Math.min(100, hud.pct))}%
         </p>
       )}
       {hud.paused && hud.ended === "none" && (
@@ -353,7 +362,7 @@ function Home() {
             <p className="text-xs tracking-wide text-ok uppercase">Ridge clear</p>
             <h2 className="mt-1 font-display text-3xl leading-tight text-fg">The timber is quiet</h2>
             <p className="mt-3 text-sm text-muted">
-              Both hostiles are down. Loyalty is {hud.loyalty}
+              Both hostiles are down. Loyalty is {loyaltyShown}
               {hud.partner ? ", and cover partner stays with her." : "."}
             </p>
             <div className="mt-4 flex flex-col gap-2">
@@ -393,8 +402,11 @@ function HudButton({
         // next Enter re-triggers it instead of confirming the tile.
         // Keyboard activation (detail 0) keeps focus where the player put it.
         if (e.detail > 0) {
-          e.currentTarget.blur();
-          document.querySelector("canvas")?.focus({ preventScroll: true });
+          const canvas = document.querySelector("canvas");
+          if (canvas && !canvas.inert) {
+            e.currentTarget.blur();
+            canvas.focus({ preventScroll: true });
+          }
         }
       }}
       className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${look} ${className}`}

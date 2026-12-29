@@ -13,12 +13,12 @@ const dts = read("../src/game-ridge.d.ts");
 const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 
-test("SW/load hash matches ridge.js, creamy-v9, Maya URLs kept", () => {
+test("SW/load hash matches ridge.js, creamy-v10, model URLs kept", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v9-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v10-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261229-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261229-${h}`));
-  assert.equal(ridge.match(/maya-head-20261228/g).length, 4);
+  assert.equal(ridge.match(/\.glb\?v=20261229/g).length, 4);
 });
 
 test("kit count is actual, label shows n/3 and cancel while pending", () => {

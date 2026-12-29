@@ -15,13 +15,26 @@
    caching alone left an offline relaunch with cached HTML pointing
    at bundles that were never cached (blank page). Install now
    fetches the document, precaches every hashed asset it references,
-   and follows one level of chunk references inside those scripts. */
-const VERSION = "creamy-v9-816bd92f";
+   and follows one level of chunk references inside those scripts.
+
+   Tenth playtest fix: precaching used to be allSettled-and-hope — a
+   flaky install still activated, pruned the previous good shell and
+   runtime, and left offline play broken until the next deploy. Now
+   the critical shell (document, ridge, meshopt, hashed bundles and
+   their chunks) must precache completely or install FAILS, so the
+   old worker keeps serving and the update retries next visit; only
+   a verified shell ever prunes its predecessor. The audio runtime
+   cache is stable across deploys (creamy-runtime-v1, exact versioned
+   URLs) instead of being deleted and re-downloaded every release,
+   and the newest old runtime is kept one generation so pre-versioning
+   audio entries can migrate instead of re-downloading. */
+const VERSION = "creamy-v10-1b04865b";
 const SHELL = `${VERSION}-shell`;
-const RUNTIME = `${VERSION}-runtime`;
+const RUNTIME = "creamy-runtime-v1";
+const AUDIO_VERSION = "20261229";
 const PRECACHE = [
   "/",
-  "/game/ridge.js?v=20261229-816bd92f",
+  "/game/ridge.js?v=20261229-1b04865b",
   "/game/meshopt_decoder.module.js",
   "/favicon.svg",
   "/__grok/manifest.webmanifest",
@@ -29,47 +42,66 @@ const PRECACHE = [
   "/__grok/icon-192.png",
   "/__grok/icon-512.png",
 ];
+// Everything except the icons/manifest is critical: without it the
+// offline shell cannot boot, so a miss must fail the install.
+const CRITICAL = new Set(PRECACHE.filter((u) => !u.startsWith("/__grok/")));
+const FETCH_TIMEOUT_MS = 10000;
+const RUNTIME_CAP = 96;
+
+function timeoutSignal() {
+  return typeof AbortSignal !== "undefined" && AbortSignal.timeout
+    ? AbortSignal.timeout(FETCH_TIMEOUT_MS)
+    : undefined;
+}
+
+async function precacheOne(cache, url) {
+  const res = await fetch(url, {
+    credentials: "same-origin",
+    cache: "reload",
+    signal: timeoutSignal(),
+  });
+  if (!res.ok) throw new Error(`precache ${url}: ${res.status}`);
+  await cache.put(url, res);
+}
 
 async function precacheShell(cache) {
-  await Promise.allSettled(
-    PRECACHE.map((url) => cache.add(new Request(url, { cache: "reload" }))),
-  );
+  const critical = [...CRITICAL].filter((u) => u !== "/");
+  const optional = PRECACHE.filter((u) => !CRITICAL.has(u));
+  // Optional entries (icons, manifest) may fail without sinking install.
+  await Promise.allSettled(optional.map((url) => precacheOne(cache, url)));
+  // Critical entries: any failure throws and the old worker survives.
+  await Promise.all(critical.map((url) => precacheOne(cache, url)));
   // Hashed bundle/CSS names change every build; discover them from the
   // document the server actually serves, not a baked-in list.
-  try {
-    const res = await fetch("/", { credentials: "same-origin", cache: "reload" });
-    if (!res.ok) return;
-    const copy = res.clone();
-    const html = await res.text();
-    await cache.put("/", copy).catch(() => {});
-    const urls = new Set();
-    for (const m of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
-      urls.add(m[1]);
-    }
-    await Promise.allSettled(
-      [...urls].map((url) => cache.add(new Request(url, { cache: "reload" }))),
-    );
-    // Route chunks are referenced from inside the entry bundle, not the
-    // HTML; follow those references so the offline shell can boot.
-    const chunks = new Set();
-    for (const url of urls) {
-      if (!url.endsWith(".js")) continue;
-      try {
-        const js = await (await fetch(url, { cache: "reload" })).text();
-        for (const m of js.matchAll(/assets\/[\w.-]+\.(?:js|css)/g)) {
-          const chunk = `/${m[0]}`;
-          if (!urls.has(chunk)) chunks.add(chunk);
-        }
-      } catch {
-        // One unreadable bundle must not sink the whole install.
-      }
-    }
-    await Promise.allSettled(
-      [...chunks].map((url) => cache.add(new Request(url, { cache: "reload" }))),
-    );
-  } catch {
-    // Offline install attempt: the static precache above is the floor.
+  const res = await fetch("/", {
+    credentials: "same-origin",
+    cache: "reload",
+    signal: timeoutSignal(),
+  });
+  if (!res.ok) throw new Error(`precache /: ${res.status}`);
+  const copy = res.clone();
+  const html = await res.text();
+  await cache.put("/", copy);
+  const urls = new Set();
+  for (const m of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
+    urls.add(m[1]);
   }
+  if (!urls.size) throw new Error("precache: no hashed assets in document");
+  await Promise.all([...urls].map((url) => precacheOne(cache, url)));
+  // Route chunks are referenced from inside the entry bundle, not the
+  // HTML; follow those references so the offline shell can boot.
+  const chunks = new Set();
+  for (const url of urls) {
+    if (!url.endsWith(".js")) continue;
+    const jsRes = await fetch(url, { cache: "reload", signal: timeoutSignal() });
+    if (!jsRes.ok) throw new Error(`precache chunk scan ${url}: ${jsRes.status}`);
+    const js = await jsRes.text();
+    for (const m of js.matchAll(/assets\/[\w.-]+\.(?:js|css)/g)) {
+      const chunk = `/${m[0]}`;
+      if (!urls.has(chunk)) chunks.add(chunk);
+    }
+  }
+  await Promise.all([...chunks].map((url) => precacheOne(cache, url)));
 }
 
 self.addEventListener("install", (event) => {
@@ -81,33 +113,98 @@ self.addEventListener("install", (event) => {
   );
 });
 
+/* Bounded runtime: oldest entries go first, but current-version audio
+   is never pruned, and pruning itself can never break activation. */
+async function pruneRuntime() {
+  try {
+    const cache = await caches.open(RUNTIME);
+    if (!cache.keys) return;
+    const keys = await cache.keys();
+    const excess = keys.length - RUNTIME_CAP;
+    if (excess <= 0) return;
+    let removed = 0;
+    for (const req of keys) {
+      if (removed >= excess) break;
+      const url = typeof req === "string" ? req : req.url;
+      if (url.includes(`?v=${AUDIO_VERSION}`)) continue;
+      if (await cache.delete(req)) removed++;
+    }
+  } catch {
+    // A failed prune leaves a bigger cache, never a broken worker.
+  }
+}
+
 self.addEventListener("activate", (event) => {
   event.waitUntil(
     caches
       .keys()
-      .then((keys) =>
-        Promise.all(
+      .then((keys) => {
+        // Keep the newest old runtime one generation: it holds the
+        // pre-versioning audio entries the fetch handler migrates.
+        const oldRuntimes = keys.filter((k) => /^creamy-v\d+.*-runtime$/.test(k));
+        const keepRuntime = oldRuntimes[oldRuntimes.length - 1];
+        return Promise.all(
           keys
-            // Only old shell/runtime generations. The game's own
-            // creamy-models-v2 cache must survive activation, or every
-            // deploy would re-download the models.
+            // Only old shell generations and superseded runtimes. The
+            // game's own creamy-models-v2 cache and the stable audio
+            // runtime must survive activation, or every deploy would
+            // re-download the models and the soundtrack.
             .filter(
               (key) =>
-                /^creamy-v\d+.*-(shell|runtime)$/.test(key) &&
-                key !== SHELL &&
-                key !== RUNTIME,
+                (/^creamy-v\d+.*-shell$/.test(key) && key !== SHELL) ||
+                (/^creamy-v\d+.*-runtime$/.test(key) && key !== keepRuntime),
             )
             .map((key) => caches.delete(key)),
-        ),
-      )
+        );
+      })
+      .then(pruneRuntime)
       .then(() => self.clients.claim()),
   );
 });
+
+/* Find a cached copy in the stable runtime, or in a kept old runtime
+   (pre-versioning audio migration). Returns the response or null. */
+async function findCached(url) {
+  const runtime = await caches.open(RUNTIME);
+  const hit = await runtime.match(url);
+  if (hit) return hit;
+  try {
+    const keys = await caches.keys();
+    for (const key of keys) {
+      if (!/^creamy-v\d+.*-runtime$/.test(key)) continue;
+      const old = await caches.open(key);
+      const found = await old.match(url);
+      if (found) return found;
+    }
+  } catch {
+    // Migration is best-effort; a miss just falls through to network.
+  }
+  return null;
+}
+
+function unversioned(url) {
+  const u = new URL(url);
+  u.searchParams.delete("v");
+  return u.href;
+}
 
 async function cacheFirst(request, cacheName) {
   const cache = await caches.open(cacheName);
   const hit = await cache.match(request);
   if (hit) return hit;
+  // Versioned audio: reuse the pre-versioning entry once, then store
+  // it under the versioned URL so future bumps are exact.
+  if (cacheName === RUNTIME) {
+    const migrated =
+      (await findCached(request.url)) ||
+      (request.url.includes(".mp3?v=")
+        ? await findCached(unversioned(request.url))
+        : null);
+    if (migrated) {
+      cache.put(request, migrated.clone()).catch(() => {});
+      return migrated;
+    }
+  }
   const res = await fetch(request);
   if (res.ok || res.type === "opaque") {
     cache.put(request, res.clone()).catch(() => {});
@@ -122,12 +219,22 @@ async function rangeFromCache(request, cacheName) {
   const cache = await caches.open(cacheName);
   let full = await cache.match(request.url);
   if (!full) {
+    // Exact entry in a kept old runtime, or the pre-versioning entry
+    // for a versioned URL: reuse it and store under the asked URL.
+    full =
+      (await findCached(request.url)) ||
+      (request.url.includes(".mp3?v=")
+        ? await findCached(unversioned(request.url))
+        : null);
+    if (full) cache.put(request.url, full.clone()).catch(() => {});
+  }
+  if (!full) {
     const res = await fetch(request.url);
     if (!res.ok) return res;
     cache.put(request.url, res.clone()).catch(() => {});
     full = res;
   }
-  const buf = await full.arrayBuffer();
+  const buf = await full.clone().arrayBuffer();
   const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") || "");
   if (!m) {
     return new Response(buf, {

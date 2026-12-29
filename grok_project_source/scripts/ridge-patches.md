@@ -145,3 +145,59 @@ keys with older exports.
   every frame while paused); resize while paused repaints once.
 - Maya mouth notch / face sculpt / hair color still NOT changed — needs
   Gabriel's eye verdict (see second playtest note).
+
+## Fifth–sixth playtest fixes (2026-12-29, recorded round 10)
+
+- SW cache name carries the ridge.js content hash; every match is
+  exact including the query string, so a `?v=` bump can never be
+  answered by the previous ridge. Activation prunes older generations.
+- Hidden-tab auto-pause with announcement; one aria-live region;
+  inert focus-trapped overlays; lint ignores the minified bundle.
+- Kit label only claims arrival after kits land; touch instructions
+  shown on coarse pointers.
+
+## Eighth–ninth playtest fixes (2026-12-29, recorded round 10)
+
+- Kit partial arrival carries its direction (campKitTarget) and the
+  HUD label follows it: "Field kit (0/3)", "Cancel field kit (n/3)",
+  count-based `aria-pressed` (true / mixed / false); second press
+  cancels truthfully.
+- Retry-success model caching (cache write after parse, any attempt),
+  corrupt cache entries evicted, no-Cache-API guard; cache
+  open/match/put and body reads all time out instead of hanging.
+- Paused repaint on emit/orbit; paused loop idles on a 500 ms poll
+  off rAF; HUD bottom padding reserves the fixed audio row; the audio
+  row stays usable while paused/ended and joins the focus trap.
+
+## Tenth playtest fix (2026-12-29)
+
+- SW flaky-prune guard: the critical shell (document, ridge, meshopt,
+  hashed bundles + route chunks, 10 s fetch timeouts) must precache
+  completely or install fails and the previous worker keeps serving —
+  a partial precache can no longer activate and prune the good shell.
+  Icons/manifest stay optional. Audio runtime is stable across
+  deploys (`creamy-runtime-v1`, capped, current-version audio never
+  pruned); the newest old runtime is kept one generation so
+  pre-versioning audio migrates instead of re-downloading.
+- All models and all audio are versioned (`?v=20261229`): camp bodies,
+  weapons, both field kits, SFX preload/clone, BGM and ambience.
+  Pre-versioning cache entries migrate under the versioned key —
+  except Maya's, whose unversioned entry may be the old head.
+- Ridge chunk retry: `load-ridge.ts` retries the dynamic import 3
+  times (20 s timeout, 1 s/2.5 s backoff, `&retry=n` cache-bust) and
+  the HUD reports each retry; final failure says to reload.
+- Model chunk reads: a stalled read aborts the fetch and cancels the
+  reader before retrying; progress is monotonic across retries and
+  moves by MB when there is no content-length; the meshopt decoder
+  import times out and re-imports on the next attempt.
+- Focus-visible ring on every button/canvas (including ridge.js DOM
+  buttons) plus reduced-motion CSS; overlay pointer clicks no longer
+  blur focus into the inert canvas.
+- Lows: each field-kit arrival is announced to the SR log (not only
+  visual status); kit button label names the next action; battle log
+  is keyboard-scrollable and labelled newest-first; HUD hp/loyalty/
+  pct are clamped against tampered or edge state; save and audio
+  prefs reject arrays; the loading bar is a real progressbar and the
+  big % is visual-only.
+- Maya mouth notch / face sculpt / hair color still NOT changed —
+  needs Gabriel's eye verdict (see second playtest note).

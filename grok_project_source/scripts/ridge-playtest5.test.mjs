@@ -60,12 +60,16 @@ test("SW cache is versioned by the ridge content hash; matches are exact", async
 
   // Activation prunes older generations (incl. fixed-name v4), keeps models.
   stores.set("creamy-v4-shell", new Map());
+  stores.set("creamy-v3-runtime", new Map());
   stores.set("creamy-v4-runtime", new Map());
   stores.set("creamy-models-v2", new Map());
   let activated;
   handlers.activate({ waitUntil: (p) => (activated = p) });
   await activated;
-  assert.ok(!stores.has("creamy-v4-shell") && !stores.has("creamy-v4-runtime"), "old generations pruned");
+  // Round 10: old shells and superseded runtimes are pruned, but the
+  // newest old runtime is kept one generation for audio migration.
+  assert.ok(!stores.has("creamy-v4-shell") && !stores.has("creamy-v3-runtime"), "old generations pruned");
+  assert.ok(stores.has("creamy-v4-runtime"), "newest old runtime kept for migration");
   assert.ok(stores.has("creamy-models-v2"), "model cache survives");
   assert.ok(stores.has(`${version}-shell`), "current shell kept");
   assert.match(index, /updateViaCache: "none"/);

@@ -11,8 +11,8 @@ const index = read("../src/routes/index.tsx");
 const dts = read("../src/game-ridge.d.ts");
 const sw = read("../public/sw.js");
 
-test("Maya head-fix URLs stay versioned", () => {
-  assert.equal(ridge.match(/maya-head-20261228/g).length, 4);
+test("Maya head-fix URLs stay versioned (round 10: all models)", () => {
+  assert.equal(ridge.match(/\.glb\?v=20261229/g).length, 4);
   assert.match(sw, /const VERSION = "creamy-v\d+-[0-9a-f]{8}"/); // v9 round 9
 });
 
@@ -33,7 +33,7 @@ test("retry success is cached; corrupt cache evicted; no Cache API is fine", () 
   // only attempt 1, and not before the body is known good.
   assert.match(ridge, /if\(cache&&!fromCache\)\{try\{await race\(cache\.put\(e,new Response\(buf/); // round 9 timeout race
   assert.ok(!ridge.includes("if(cache&&i===1)"), "attempt-1-only caching gone");
-  assert.match(ridge, /if\(fromCache&&cache\)cache\.delete\(e\)\.catch/);
+  assert.match(ridge, /if\(\(fromCache\|\|migrated\)&&cache\)\{cache\.delete\(e\)\.catch/); // round 10 migration eviction
   assert.match(ridge, /typeof caches!==`undefined`/);
   assert.match(ridge, /catch\{cache=null\}/);
 });

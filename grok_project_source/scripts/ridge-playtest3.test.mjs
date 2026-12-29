@@ -69,9 +69,9 @@ test("audio buttons are 44px and dispose tears audio/timers/overlays down", () =
 });
 
 test("loading percent counts partial files and settles on failure too", () => {
-  assert.match(ridge, /this\._loadParts\[e\]=Math\.min\(\.99,got\/total\)/);
-  assert.match(ridge, /this\.bumpLoad\(B\+k\+`\.glb`\+\(k===`maya`\?/); // seventh: Maya URL versioned
-  assert.match(ridge, /\.finally\(\(\)=>this\.bumpLoad\(B\+who\+`-`\+kind\+`\.glb`\+\(who===`maya`\?/);
+  assert.match(ridge, /this\._loadParts\[e\]=Math\.max\(this\._loadParts\[e\]\|\|0,frac\)/); // round 10 monotonic
+  assert.match(ridge, /this\.bumpLoad\(B\+k\+`\.glb\?v=20261229`\)/); // round 10: all models versioned
+  assert.match(ridge, /\.finally\(\(\)=>this\.bumpLoad\(B\+who\+`-`\+kind\+`\.glb\?v=20261229`\)\)/);
   assert.doesNotMatch(ridge, /this\.bumpLoad\(\),ok\(g\.scene\)/);
 });
 
