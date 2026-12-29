@@ -23,8 +23,8 @@ test("camp kit swap announces after load and bodies match campWear", () => {
   assert.match(ridge, /Field kits are still loading — camp clothes stay on/);
   assert.match(ridge, /Field kit is on all three\./);
   assert.match(ridge, /wearField\(id,`intact`\)&&worn\+\+/);
-  assert.match(ridge, /enterCampVisual\(\)\{if\(this\.mode!==`tactics`\)for\(let id of\[`valerie`,`maya`,`bianca`\]\)this\.wearField\(id,this\.campWear/);
-  assert.match(ridge, /this\.campWear=`underwear`,this\.campKitShown=`underwear`,this\.mode=`hub`/);
+  assert.match(ridge, /enterCampVisual\(\)\{if\(this\.mode!==`tactics`\)\{for\(let id of\[`valerie`,`maya`,`bianca`\]\)this\.wearField\(id,this\.campWear/);
+  assert.match(ridge, /this\.campWear=`underwear`,this\.campKitShown=`underwear`,this\.campKitTarget=`underwear`,this\.mode=`hub`/);
 });
 
 test("brief Enter/Space with no save never claims a save loaded", () => {

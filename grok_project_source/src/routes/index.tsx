@@ -33,6 +33,7 @@ const INITIAL: Hud = {
   paused: false,
   ended: "none",
   campKit: "underwear",
+  campKitTarget: "underwear",
   mayaHp: 80,
   mayaMax: 80,
   biancaHp: 75,
@@ -138,7 +139,8 @@ function Home() {
       <p className="sr-only" role="status" aria-live="polite">
         {hud.announce}
       </p>
-      <div inert={overlayOpen} style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))", paddingRight: "max(0.75rem, env(safe-area-inset-right))", paddingBottom: "max(0.75rem, env(safe-area-inset-bottom))", paddingLeft: "max(0.75rem, env(safe-area-inset-left))" }} className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between gap-3 [@media(orientation:landscape)_and_(max-height:560px)]:flex-row [@media(orientation:landscape)_and_(max-height:560px)]:items-start">
+      {/* Bottom padding reserves the fixed audio row (44px + gap) so it never overlaps the HUD panel. */}
+      <div inert={overlayOpen} style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))", paddingRight: "max(0.75rem, env(safe-area-inset-right))", paddingBottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 3.5rem)", paddingLeft: "max(0.75rem, env(safe-area-inset-left))" }} className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between gap-3 [@media(orientation:landscape)_and_(max-height:560px)]:flex-row [@media(orientation:landscape)_and_(max-height:560px)]:items-start">
         <div className="flex w-full items-start justify-between gap-3 [@media(orientation:landscape)_and_(max-height:560px)]:max-w-[15rem] [@media(orientation:landscape)_and_(max-height:560px)]:flex-col">
           <div className="pointer-events-auto flex max-w-[16rem] items-center gap-2 rounded-xl border border-line bg-surface/90 px-3 py-2 backdrop-blur-sm">
             <div>
@@ -166,7 +168,7 @@ function Home() {
         {hud.mode !== "brief" && (
           <section
             data-hud
-            className="pointer-events-auto max-h-[32vh] w-full max-w-md overflow-auto rounded-xl border border-line bg-surface/95 p-3 backdrop-blur-sm [@media(orientation:landscape)_and_(max-height:560px)]:max-h-[calc(100dvh-1.5rem)] [@media(orientation:landscape)_and_(max-height:560px)]:w-[min(46vw,20rem)] [@media(orientation:landscape)_and_(max-height:560px)]:max-w-none [@media(min-height:700px)]:max-h-[46vh]"
+            className="pointer-events-auto max-h-[32vh] w-full max-w-md overflow-auto rounded-xl border border-line bg-surface/95 p-3 backdrop-blur-sm [@media(orientation:landscape)_and_(max-height:560px)]:max-h-[calc(100dvh-5.5rem)] [@media(orientation:landscape)_and_(max-height:560px)]:w-[min(46vw,20rem)] [@media(orientation:landscape)_and_(max-height:560px)]:max-w-none [@media(min-height:700px)]:max-h-[46vh]"
           >
             <div className="flex items-baseline justify-between gap-3">
               <h1 className="font-display text-lg leading-tight text-accent">Capt. Valerie</h1>
@@ -222,7 +224,7 @@ function Home() {
                   Talk
                 </HudButton>
                 <HudButton tone="accent" disabled={!hud.canHub} aria-label="Swap camp clothes and field kit" aria-pressed={hud.campKit === "intact" ? true : hud.campKit === "partial" ? "mixed" : false} onClick={() => gameRef.current?.swapKit()}>
-                  {hud.campKit === "intact" ? "Camp clothes" : hud.campKit === "partial" ? "Field kit (partial)" : "Field kit"}
+                  {hud.campKit === "intact" ? "Camp clothes" : hud.campKit === "partial" ? (hud.campKitTarget === "underwear" ? "Camp clothes (partial)" : "Field kit (partial)") : "Field kit"}
                 </HudButton>
                 <HudButton tone="accent" disabled={!hud.canHub} aria-label="Deploy to Forest Ridge" onClick={() => gameRef.current?.deploy()}>
                   <Shield className="size-4" aria-hidden />

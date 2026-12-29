@@ -76,7 +76,8 @@ test("contrast: title note text meets 4.5:1 on the dark background", () => {
 });
 
 test("paused rAF renders once instead of full-scene 60fps; resize repaints", () => {
-  assert.match(ridge, /if\(this\.paused\)\{if\(!this\._pausedFrame\)\{this\._pausedFrame=!0;this\.renderer\.render\(this\.scene,this\.camera\)\}this\.raf=requestAnimationFrame\(this\.loop\);return\}this\._pausedFrame=!1;/);
+  // Playtest-8: paused repaint also fires on emit/orbit movement.
+  assert.match(ridge, /if\(this\.paused\)\{let moved=!1;try\{moved=!!this\.controls\?\.\update\(\)\}catch\{\}if\(!this\._pausedFrame\|\|moved\)\{this\._pausedFrame=!0;this\.renderer\.render\(this\.scene,this\.camera\)\}this\.raf=requestAnimationFrame\(this\.loop\);return\}this\._pausedFrame=!1;/);
   assert.match(ridge, /resize\(\)\{this\._pausedFrame=!1;/);
   assert.match(ridge, /cancelAnimationFrame\(this\.raf\)/);
 });

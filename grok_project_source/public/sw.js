@@ -16,12 +16,12 @@
    at bundles that were never cached (blank page). Install now
    fetches the document, precaches every hashed asset it references,
    and follows one level of chunk references inside those scripts. */
-const VERSION = "creamy-v7-75124636";
+const VERSION = "creamy-v8-72e79b76";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = `${VERSION}-runtime`;
 const PRECACHE = [
   "/",
-  "/game/ridge.js?v=20261229-75124636",
+  "/game/ridge.js?v=20261229-72e79b76",
   "/game/meshopt_decoder.module.js",
   "/favicon.svg",
   "/__grok/manifest.webmanifest",
