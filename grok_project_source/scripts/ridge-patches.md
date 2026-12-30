@@ -243,3 +243,24 @@ keys with older exports.
 - Maya head versioned URLs kept: camp/intact/damaged still load as
   `maya*.glb?v=20261229` and the cache migration still excludes Maya's
   unversioned entry. creamy-v12.
+
+## Thirteenth playtest fix (2026-12-30)
+
+- Esc handling: Esc during deploy loading now cancels the deploy back
+  to camp (it used to pause behind the loading dialog, where the
+  Resume button was unreachable); Esc in brief/ended/title/loading no
+  longer toggles pause at all.
+- Deploy flow: deploy is refused after the game has ended, a deploy
+  whose kits/hero stall past 30 s aborts back to camp with a truthful
+  retry message instead of loading forever, and the deploy timer
+  holds while the tab is hidden so battle never starts unseen.
+- Pause behavior: pausing suspends music and ambience and announces
+  itself; resuming restarts them (only if Music is on) and flushes
+  held actions; returning to a visible tab no longer restarts audio
+  while still paused.
+- Audio tab toggles: Music / Sound effects text and `aria-pressed`
+  are re-synced from actual state (`_syncAudioBtns`) on creation,
+  pause/resume and tab return; turning Music on restarts the current
+  track/ambience immediately; the React HUD only frees the audio row
+  from inert for the pause/ended overlay, not behind title/loading.
+- Maya head versioned URLs kept (`maya*.glb?v=20261229`). creamy-v13.

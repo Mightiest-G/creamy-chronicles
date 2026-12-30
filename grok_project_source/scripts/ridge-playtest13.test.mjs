@@ -1,0 +1,56 @@
+// Thirteenth playtest fixes (Gabriel loop, 2026-12-30): Esc handling
+// (deploy cancel, no pause behind title/loading/ended), deploy stall
+// abort, pause suspends/resumes audio, Music/Sound aria-pressed sync.
+// Maya head versioned URLs kept. creamy-v13.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+
+const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
+const ridge = read("../public/game/ridge.js");
+const index = read("../src/routes/index.tsx");
+const sw = read("../public/sw.js");
+const load = read("../src/load-ridge.ts");
+const patches = read("./ridge-patches.md");
+
+test("SW/load hash matches ridge.js, creamy-v13", () => {
+  const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v13-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20261229-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20261229-${h}`));
+});
+
+test("Esc: cancels deploy, never pauses behind title/loading/ended/brief", () => {
+  assert.match(ridge, /if\(this\._deploying\)\{e\.preventDefault\(\),this\.cancelDeploy\(\);return\}/);
+  assert.match(ridge, /if\(this\.mode===`brief`\|\|this\.ended!==`none`\|\|this\.titleEl/);
+  assert.match(ridge, /cancelDeploy\(\)\{if\(!this\._deploying\)return;/);
+  assert.match(ridge, /Deploy cancelled — still in camp\./);
+});
+
+test("deploy flow: ended guard, 30s stall abort to camp, hidden tab holds timer", () => {
+  assert.match(ridge, /deploy\(\)\{if\(this\.paused\|\|this\.busy\|\|this\._deploying\|\|this\.ended!==`none`\)return;/);
+  assert.match(ridge, /Date\.now\(\)-e>30e3/);
+  assert.match(ridge, /Deploy stalled — the combat kits did not arrive/);
+  assert.match(ridge, /if\(this\.paused\|\|document\.hidden\)\{e\+=200;return\}/);
+});
+
+test("pause: guarded, suspends music/ambience, resume restarts, announced", () => {
+  assert.match(ridge, /togglePause\(\)\{if\(this\.dead\|\|this\.mode===`brief`\|\|this\.ended!==`none`\|\|this\._deploying/);
+  assert.match(ridge, /this\.paused=!0,this\.pauseAt=performance\.now\(\);if\(this\._au\)\{this\._au\.bgm\.pause\(\);this\._au\.amb\.pause\(\)\}/);
+  assert.match(ridge, /Paused\. Press Esc or Resume to continue\./);
+  assert.match(ridge, /if\(this\.musicOn&&!this\.paused&&this\._au&&this\._au\.track\)/);
+});
+
+test("audio tab toggles: aria-pressed/text synced from state, music-on restarts", () => {
+  assert.match(ridge, /this\._syncAudioBtns=\(\)=>/);
+  assert.match(ridge, /sync\(this\.musicBtn,`Music`,this\.musicOn\);sync\(this\.sfxBtn,`Sound effects`,this\.sfxOn\)/);
+  assert.match(ridge, /if\(v\)\{this\.unlockAudio\(\);if\(!this\.paused&&this\._au\.track\)this\._au\.bgm\.play\(\)/);
+  // React only frees the audio row for pause/ended, not title/loading
+  assert.match(index, /if \(audio && overlayOpen\) audio\.inert = false;/);
+});
+
+test("Maya head versioned URLs kept", () => {
+  assert.ok((ridge.match(/\.glb\?v=20261229/g) || []).length >= 3);
+  assert.match(patches, /Thirteenth playtest fix/);
+});

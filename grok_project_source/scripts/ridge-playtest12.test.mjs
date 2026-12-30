@@ -1,6 +1,6 @@
 // Twelfth playtest fixes (Gabriel loop, 2026-12-29): kit stalled/failed
 // delivery recovery, first-load gating, focus BODY loss, ambush
-// wording; Maya head versioned URLs kept. creamy-v12.
+// wording; Maya head versioned URLs kept. creamy-v13.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,9 +13,9 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v12", () => {
+test("SW/load hash matches ridge.js, creamy-v13", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v12-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v13-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261229-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261229-${h}`));
 });

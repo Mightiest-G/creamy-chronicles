@@ -106,7 +106,10 @@ function Home() {
     // Audio row stays usable while paused/ended (round 9): it sits above
     // the overlay (z-50) and muting must not require resuming first.
     const audio = document.querySelector<HTMLElement>("[data-creamy-audio]");
-    if (audio) audio.inert = false;
+    // Round 13: only free the audio row for the pause/ended overlay.
+    // Freeing it unconditionally made Music/Sound tabbable behind the
+    // title/loading dialogs, which own inert there.
+    if (audio && overlayOpen) audio.inert = false;
     if (overlayOpen) {
       wasOverlayRef.current = true;
       overlayRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });

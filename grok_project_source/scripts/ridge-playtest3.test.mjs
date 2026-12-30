@@ -46,7 +46,7 @@ test("service worker precaches shell, runtime-caches R2, and is registered", () 
 });
 
 test("deploy double-click cannot start two battles", () => {
-  assert.match(ridge, /deploy\(\)\{if\(this\.paused\|\|this\.busy\|\|this\._deploying\)return;/);
+  assert.match(ridge, /deploy\(\)\{if\(this\.paused\|\|this\.busy\|\|this\._deploying\|\|this\.ended!==`none`\)return;/);
   assert.match(ridge, /canHub:this\.mode===`hub`&&!this\.busy&&!this\.paused&&!this\._deploying/);
 });
 

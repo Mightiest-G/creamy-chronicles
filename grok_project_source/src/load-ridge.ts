@@ -8,7 +8,7 @@ import type { RidgeCtor } from "@/game-ridge";
 // manual reload. Retry the chunk up to 3 times with backoff, a per-attempt
 // timeout, and a cache-busting retry parameter; report each retry so the
 // HUD can say what is happening instead of sitting on the brief text.
-const RIDGE_URL = "/game/ridge.js?v=20261229-fae71b13";
+const RIDGE_URL = "/game/ridge.js?v=20261229-15837c35";
 const ATTEMPTS = 3;
 const ATTEMPT_TIMEOUT_MS = 20000;
 
