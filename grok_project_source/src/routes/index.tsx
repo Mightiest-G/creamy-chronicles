@@ -31,6 +31,7 @@ const INITIAL: Hud = {
   pendingAmbush: false,
   ready: false,
   paused: false,
+  deploying: false,
   ended: "none",
   campKit: "underwear",
   campKitTarget: "underwear",
@@ -103,22 +104,17 @@ function Home() {
   const overlayRef = useRef<HTMLDivElement>(null);
   const wasOverlayRef = useRef(false);
   useEffect(() => {
-    // Audio row stays usable while paused/ended (round 9): it sits above
-    // the overlay (z-50) and muting must not require resuming first.
+    // Round 14: audio buttons leaked into Tab behind the modal. The
+    // pause/ended dialog is aria-modal, so the audio row (z-50, outside
+    // the dialog) goes inert while it is open, like title/loading.
     const audio = document.querySelector<HTMLElement>("[data-creamy-audio]");
-    // Round 13: only free the audio row for the pause/ended overlay.
-    // Freeing it unconditionally made Music/Sound tabbable behind the
-    // title/loading dialogs, which own inert there.
-    if (audio && overlayOpen) audio.inert = false;
+    if (audio && overlayOpen) audio.inert = true;
     if (overlayOpen) {
       wasOverlayRef.current = true;
       overlayRef.current?.querySelector<HTMLButtonElement>("button:not(:disabled)")?.focus({ preventScroll: true });
       const trap = (e: KeyboardEvent) => {
         if (e.key !== "Tab" || !overlayRef.current) return;
-        const btns = [
-          ...overlayRef.current.querySelectorAll<HTMLButtonElement>("button:not(:disabled)"),
-          ...document.querySelectorAll<HTMLButtonElement>("[data-creamy-audio] button:not(:disabled)"),
-        ];
+        const btns = [...overlayRef.current.querySelectorAll<HTMLButtonElement>("button:not(:disabled)")];
         if (!btns.length) return;
         const first = btns[0];
         const last = btns[btns.length - 1];
@@ -130,6 +126,12 @@ function Home() {
     }
     if (wasOverlayRef.current) {
       wasOverlayRef.current = false;
+      // Free the audio row again unless title/loading still owns inert.
+      const audioEl = document.querySelector<HTMLElement>("[data-creamy-audio]");
+      const modalBehind = [...document.querySelectorAll<HTMLElement>('[aria-label="Loading Creamy Chronicles"], [aria-label^="Creamy Chronicles title screen"]')].some(
+        (el) => el.getClientRects().length > 0,
+      );
+      if (audioEl && !modalBehind) audioEl.inert = false;
       // Overlay unmounted (resume/camp/reset): focus would fall to <body>.
       if (!document.activeElement || document.activeElement === document.body) {
         document.querySelector("canvas")?.focus({ preventScroll: true });
@@ -143,10 +145,14 @@ function Home() {
   // Tab order restart from the top. Hand it to the canvas instead.
   // Brief mode is excluded: the title/loading dialogs own focus there.
   useEffect(() => {
-    if (hud.mode === "brief" || overlayOpen) return;
+    if (hud.mode === "brief" || overlayOpen || hud.deploying) return;
     if (!document.activeElement || document.activeElement === document.body) {
       const canvas = document.querySelector("canvas");
-      if (canvas && !canvas.inert) canvas.focus({ preventScroll: true });
+      // Round 14: during loading the whole <main> is inert; focusing
+      // the canvas inside it left focus on <body> behind the dialog,
+      // which owns focus until it hides and hands it to the canvas.
+      const main = document.querySelector("main");
+      if (canvas && !canvas.inert && !main?.inert) canvas.focus({ preventScroll: true });
     }
   }, [hud, overlayOpen]);
 
@@ -181,8 +187,9 @@ function Home() {
             {hud.mode !== "brief" && hud.ended === "none" && (
               <button
                 type="button"
-                aria-label={hud.paused ? "Resume" : "Pause"}
+                aria-label="Pause"
                 aria-pressed={hud.paused}
+                disabled={hud.deploying}
                 onClick={(e) => { gameRef.current?.togglePause(); if (e.detail > 0) e.currentTarget.blur(); }}
                 className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-bg/70 text-fg hover:border-accent hover:text-accent"
               >
@@ -254,14 +261,8 @@ function Home() {
                   <MessageSquare className="size-4" aria-hidden />
                   Talk
                 </HudButton>
-                <HudButton tone="accent" disabled={!hud.canHub} aria-label={`${hud.campKitTarget === "intact" ? "Cancel field kit and wear camp clothes" : "Wear the field kit"}. Field kit on ${hud.campKitCount} of 3.`} aria-pressed={hud.campKitCount === 3 ? true : hud.campKitCount > 0 ? "mixed" : false} onClick={() => gameRef.current?.swapKit()}>
-                  {hud.campKitTarget === "intact"
-                    ? hud.campKitCount === 3
-                      ? "Camp clothes (3/3)"
-                      : `Cancel field kit (${hud.campKitCount}/3)`
-                    : hud.campKitCount === 0
-                      ? "Field kit (0/3)"
-                      : `Camp clothes (${hud.campKitCount}/3 in kit)`}
+                <HudButton tone="accent" disabled={!hud.canHub} aria-label={`Field kit. Field kit on ${hud.campKitCount} of 3.`} aria-pressed={hud.campKitCount === 3 ? true : hud.campKitCount > 0 ? "mixed" : false} onClick={() => gameRef.current?.swapKit()}>
+                  {`Field kit (${hud.campKitCount}/3)`}
                 </HudButton>
                 <HudButton tone="accent" disabled={!hud.canHub} aria-label="Deploy to Forest Ridge" onClick={() => gameRef.current?.deploy()}>
                   <Shield className="size-4" aria-hidden />
@@ -271,13 +272,13 @@ function Home() {
             ) : (
               <div className="mt-3 flex flex-wrap gap-2">
                 <HudButton
-                  aria-label={hud.pendingAmbush ? "Cancel cover ambush" : "Set cover ambush"}
+                  aria-label="Cover ambush"
                   disabled={!hud.canAct}
                   aria-pressed={hud.pendingAmbush}
                   onClick={() => gameRef.current?.ambushAction()}
                 >
                   <Crosshair className="size-4" aria-hidden />
-                  {hud.pendingAmbush ? "Cancel ambush" : "Cover ambush"}
+                  Cover ambush
                 </HudButton>
                 <HudButton disabled={!hud.canWait} aria-label="Hold position" onClick={() => gameRef.current?.hold()}>
                   <Hourglass className="size-4" aria-hidden />
@@ -285,21 +286,21 @@ function Home() {
                 </HudButton>
                 <HudButton
                   disabled={!hud.canReset}
-                  aria-label={hud.resetQueued ? "Cancel queued reset" : "Reset the ridge"}
+                  aria-label="Reset the ridge"
                   aria-pressed={hud.resetQueued}
                   onClick={() => gameRef.current?.reset()}
                 >
                   <RotateCcw className="size-4" aria-hidden />
-                  {hud.resetQueued ? "Reset queued" : "Reset"}
+                  Reset
                 </HudButton>
                 <HudButton
                   disabled={!hud.canCamp}
-                  aria-label={hud.campQueued ? "Cancel queued return to camp" : "Return to camp"}
+                  aria-label="Return to camp"
                   aria-pressed={hud.campQueued}
                   onClick={() => gameRef.current?.camp()}
                 >
                   <Tent className="size-4" aria-hidden />
-                  {hud.campQueued ? "Camp queued" : "Camp"}
+                  Camp
                 </HudButton>
               </div>
             )}

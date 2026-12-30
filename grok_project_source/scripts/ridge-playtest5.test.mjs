@@ -76,7 +76,7 @@ test("SW cache is versioned by the ridge content hash; matches are exact", async
 });
 
 test("hidden tab pauses the chain; return resumes and announces", () => {
-  assert.match(ridge, /visibilityState===`hidden`\)\{if\(!this\.paused&&this\.mode!==`brief`&&this\.ended===`none`\)\{this\._autoPaused=!0;this\.togglePause\(\)\}/);
+  assert.match(ridge, /this\.togglePause\(\);this\._autoPaused=this\.paused/); // round 14 no false auto-pause
   assert.match(ridge, /paused while the tab was hidden and has now resumed/);
   assert.match(ridge, /still paused\. Press Esc or Resume/);
   // Movement clock excludes paused/hidden time instead of jumping to done.

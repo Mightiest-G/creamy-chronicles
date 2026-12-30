@@ -23,7 +23,7 @@ test("kit partial state carries its direction; label follows it", () => {
   // Arrival completion recomputes toward the target in enterCampVisual,
   // so a late camp body finishes a partial camp-clothes swap too.
   assert.match(ridge, /let tgt=this\.campKitTarget\|\|this\.campWear/);
-  assert.match(index, /Cancel field kit/); // round 9: n/3 + cancel label
+  assert.match(index, /Field kit \(\$\{hud\.campKitCount\}\/3\)/); // round 14 stable label, n/3 kept
   assert.match(index, /campKitCount > 0 \? "mixed"/);
   assert.match(dts, /campKitTarget: string;/);
 });

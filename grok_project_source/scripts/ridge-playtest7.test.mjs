@@ -37,19 +37,19 @@ test("safe-area insets: viewport-fit cover + HUD/audio/title padding", () => {
 });
 
 test("audio toggles are truthful: no hidden play, fade cannot strand volume", () => {
-  assert.match(ridge, /this\.musicOn&&document\.visibilityState!==`hidden`/);
+  assert.match(ridge, /this\.musicOn&&!this\.paused&&document\.visibilityState!==`hidden`/); // round 14
   assert.match(ridge, /window\.clearInterval\(this\._fadeTimer\)/);
   assert.match(ridge, /if\(a\.track===e\)a\.bgm\.volume=\.3/);
   assert.match(ridge, /else a\.bgm\.volume=\.3/);
   // Labels/aria-pressed still read the live preference.
-  assert.match(ridge, /b\.textContent=label\+\(get\(\)\?`: On`:`: Off`\),b\.setAttribute\(`aria-pressed`,String\(get\(\)\)\)/);
+  assert.match(ridge, /b\.textContent=label,b\.setAttribute\(`aria-pressed`,String\(get\(\)\)\)/); // round 14 stable label
 });
 
 test("kit partial arrival is a partial state, not a full field-kit claim", () => {
   assert.match(ridge, /campKitShown=inKit===3\?`intact`:inKit===0\?`underwear`:`partial`/); // round 9
   assert.match(ridge, /field kit on \$\{.*length\} of 3\./);
   assert.match(index, /campKitCount > 0 \? "mixed"/);
-  assert.match(index, /Cancel field kit/);
+  assert.match(index, /Field kit \(\$\{hud\.campKitCount\}\/3\)/); // round 14 stable label
 });
 
 test("Start-over confirm disarms on timeout, blur, and choosing Load", () => {

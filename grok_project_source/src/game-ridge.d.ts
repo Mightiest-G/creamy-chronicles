@@ -21,6 +21,7 @@ export type RidgeHud = {
   pendingAmbush: boolean;
   ready: boolean;
   paused: boolean;
+  deploying: boolean;
   ended: "none" | "down" | "clear";
   campKit: string;
   campKitTarget: string;

@@ -141,6 +141,6 @@ test("C during the enemy turn queues camp and announces it", () => {
   assert.match(ridge, /Return to camp queued — it runs when this action finishes\. Press C again to cancel\./);
   assert.match(ridge, /if\(this\.campQueued&&!this\.busy&&this\.mode===`tactics`&&!this\._camping\)/);
   assert.match(ridge, /canCamp:this\.mode===`tactics`,campQueued:!!this\.campQueued/);
-  assert.match(index, /hud\.campQueued \? "Camp queued" : "Camp"/);
+  assert.match(index, /aria-pressed=\{hud\.campQueued\}/); // round 14 stable label
   assert.match(index, /aria-pressed=\{hud\.campQueued\}/);
 });

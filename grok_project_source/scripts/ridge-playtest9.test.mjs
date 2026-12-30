@@ -13,9 +13,9 @@ const dts = read("../src/game-ridge.d.ts");
 const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 
-test("SW/load hash matches ridge.js, creamy-v13, model URLs kept", () => {
+test("SW/load hash matches ridge.js, creamy-v14, model URLs kept", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v13-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v14-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261229-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261229-${h}`));
   assert.equal(ridge.match(/\.glb\?v=20261229/g).length, 4);
@@ -27,16 +27,15 @@ test("kit count is actual, label shows n/3 and cancel while pending", () => {
   assert.match(ridge, /Field kit 0 of 3/);
   assert.match(ridge, /Press again to cancel/);
   assert.match(ridge, /Camp clothes on — field kit 0 of 3/);
-  assert.match(index, /Cancel field kit \(\$\{hud\.campKitCount\}\/3\)/);
-  assert.match(index, /Field kit \(0\/3\)/);
+  assert.match(index, /Field kit \(\$\{hud\.campKitCount\}\/3\)/); // round 14 stable label
   assert.match(index, /campKitCount === 3 \? true : hud\.campKitCount > 0 \? "mixed" : false/);
   assert.match(dts, /campKitCount: number;/);
 });
 
-test("audio row not inert while paused; trap includes it; no blur to inert canvas", () => {
-  assert.match(index, /audio\.inert = false/);
-  assert.doesNotMatch(index, /audio\.inert = overlayOpen/);
-  assert.match(index, /\[data-creamy-audio\] button:not\(:disabled\)/);
+test("audio row inert while paused; trap dialog-only; no blur to inert canvas", () => {
+  // round 14: audio buttons leaked into Tab behind the modal
+  assert.match(index, /if \(audio && overlayOpen\) audio\.inert = true;/);
+  assert.doesNotMatch(index, /\[data-creamy-audio\] button:not\(:disabled\)/);
   assert.match(ridge, /ev\.detail>0&&!this\.paused&&this\.ended===`none`/);
 });
 

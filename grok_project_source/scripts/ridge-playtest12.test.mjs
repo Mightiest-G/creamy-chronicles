@@ -1,6 +1,6 @@
 // Twelfth playtest fixes (Gabriel loop, 2026-12-29): kit stalled/failed
 // delivery recovery, first-load gating, focus BODY loss, ambush
-// wording; Maya head versioned URLs kept. creamy-v13.
+// wording; Maya head versioned URLs kept. creamy-v14.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,9 +13,9 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v13", () => {
+test("SW/load hash matches ridge.js, creamy-v14", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v13-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v14-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261229-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261229-${h}`));
 });
@@ -43,7 +43,7 @@ test("focus BODY loss: loading dialog takes/hands focus, HUD body focus to canva
   assert.match(ridge, /this\._bgInert\(!0\),this\.loadEl\.focus\?\.\(\{preventScroll:!0\}\)/);
   assert.match(ridge, /let hadFocus=this\.loadEl\.contains\(document\.activeElement\)/);
   assert.match(index, /Focus BODY loss \(round 12\)/);
-  assert.match(index, /if \(hud\.mode === "brief" \|\| overlayOpen\) return;/);
+  assert.match(index, /if \(hud\.mode === "brief" \|\| overlayOpen \|\| hud\.deploying\) return;/); // round 14
   assert.match(index, /document\.activeElement === document\.body/);
 });
 
@@ -52,8 +52,7 @@ test("ambush wording: re-press cancels, acted wording truthful, button label fol
   assert.match(ridge, /cover ambush stays set on \$\{this\.ambush\.x\},\$\{this\.ambush\.y\}\./);
   assert.doesNotMatch(ridge, /Already acted this turn — ambush not set\./);
   assert.match(ridge, /Press B or Cover ambush again to cancel\./);
-  assert.match(index, /hud\.pendingAmbush \? "Cancel cover ambush" : "Set cover ambush"/);
-  assert.match(index, /hud\.pendingAmbush \? "Cancel ambush" : "Cover ambush"/);
+  assert.match(index, /aria-label="Cover ambush"/); // round 14 stable toggle label
 });
 
 test("Maya head versioned URLs kept, migration still excludes Maya", () => {

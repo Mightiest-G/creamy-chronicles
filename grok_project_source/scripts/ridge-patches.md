@@ -264,3 +264,36 @@ keys with older exports.
   track/ambience immediately; the React HUD only frees the audio row
   from inert for the pause/ended overlay, not behind title/loading.
 - Maya head versioned URLs kept (`maya*.glb?v=20261229`). creamy-v13.
+
+## Fourteenth playtest fix (2026-12-30)
+
+- Esc/pause while deploying: Esc during "Loading combat kits…" is now
+  ignored with an announcement (round 13 cancelled the deploy, which
+  read as an invisible/unreachable pause); the React Pause button is
+  disabled while `hud.deploying`, and `togglePause` keeps its guard.
+  Hiding the tab during deploy/loading/title no longer sets a false
+  auto-pause (the "paused while hidden" note only fires when a pause
+  actually happened and resumed).
+- Audio row no longer leaks into Tab behind the pause/ended modal: it
+  goes inert while the modal is open (title/loading already did), the
+  trap cycles dialog buttons only, and the row is freed on close
+  unless title/loading still owns inert. Audio buttons created while
+  paused/ended start inert.
+- Toggle double-state removed: Pause, Music, Sound effects, Cover
+  ambush, Reset, Camp and Field kit keep stable labels; `aria-pressed`
+  (mixed for partial kit) carries the state, status notes announce
+  queued/cancelled/on/off.
+- Music paths verified live on R2 (bgm tracks + ambience under
+  `audio/sfx/`, all 200); `_setTrack`/unlock no longer (re)start
+  music or ambience while paused or hidden.
+- Touch cancel: pointerId-tracked tap, `pointercancel` clears it, a
+  second pointer (pinch) cancels the tap, hiding the tab clears it.
+- Focus BODY during loading: Tab is trapped on the loading dialog and
+  the React HUD no longer tries to focus the canvas inside inert
+  `<main>` while deploying.
+- Decoder/loyalty: a failed meshopt decoder clears its cached import
+  and retries instead of parsing without a decoder; GLB parse is
+  bounded at 20 s so a stalled kit delivery settles and the Field
+  kit/Deploy retry keeps working; ridge-clear loyalty crossing to 2
+  announces the cover-partner unlock. Maya head versioned URLs
+  (`maya*.glb?v=20261229`) kept. creamy-v14.
