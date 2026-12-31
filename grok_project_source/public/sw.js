@@ -29,7 +29,7 @@
    URLs) instead of being deleted and re-downloaded every release,
    and the newest old runtime is kept one generation so pre-versioning
    audio entries can migrate instead of re-downloading. */
-const VERSION = "creamy-v17b-3ed3e4b2";
+const VERSION = "creamy-v18-3ed3e4b2";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = "creamy-runtime-v1";
 const AUDIO_VERSION = "20261229";
@@ -45,30 +45,51 @@ const PRECACHE = [
 // Everything except the icons/manifest is critical: without it the
 // offline shell cannot boot, so a miss must fail the install.
 const CRITICAL = new Set(PRECACHE.filter((u) => !u.startsWith("/__grok/")));
+// Round 18: per-class timeouts (Rich round 17 pattern). Navigation
+// must reach the cached shell fast on a stalled network; precache
+// gets longer; runtime audio/assets longest. Before, only precache
+// and navigation were bounded (both 10 s) and a stalled runtime
+// fetch hung forever.
+const NAV_TIMEOUT_MS = 4000;
 const FETCH_TIMEOUT_MS = 10000;
+const RUNTIME_TIMEOUT_MS = 30000;
 const RUNTIME_CAP = 96;
 
-function timeoutSignal() {
+function timeoutSignal(ms = FETCH_TIMEOUT_MS) {
   return typeof AbortSignal !== "undefined" && AbortSignal.timeout
-    ? AbortSignal.timeout(FETCH_TIMEOUT_MS)
+    ? AbortSignal.timeout(ms)
     : undefined;
 }
 
-async function precacheOne(cache, url) {
-  let res;
-  try {
-    res = await fetch(url, {
-      credentials: "same-origin",
-      cache: "reload",
-      signal: timeoutSignal(),
-    });
-  } catch (err) {
-    // Timeout aborts surface as AbortError/TimeoutError: name the real
-    // cause (still fail-closed) instead of a bare abort in the console.
-    if (err && (err.name === "AbortError" || err.name === "TimeoutError"))
-      throw new Error(`precache ${url}: timed out`);
-    throw err;
+/* Round 18 retry: one transient failure (network drop, timeout, 5xx
+   from a deploy flipping) used to fail the whole fail-closed install,
+   so a first visit on flaky signal got no offline shell until the
+   next visit. Retry once after a short pause; a 4xx is a broken
+   deploy and still fails fast. Install stays fail-closed overall. */
+async function fetchRetry(url, init = {}) {
+  let lastErr;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    try {
+      const res = await fetch(url, { ...init, signal: timeoutSignal() });
+      if (res.ok || res.status < 500 || attempt === 2) return res;
+      lastErr = new Error(`precache ${url}: ${res.status}`);
+    } catch (err) {
+      lastErr =
+        err && (err.name === "AbortError" || err.name === "TimeoutError")
+          ? new Error(`precache ${url}: timed out`)
+          : err;
+      if (attempt === 2) throw lastErr;
+    }
+    await new Promise((r) => setTimeout(r, 600));
   }
+  throw lastErr;
+}
+
+async function precacheOne(cache, url) {
+  const res = await fetchRetry(url, {
+    credentials: "same-origin",
+    cache: "reload",
+  });
   if (!res.ok) throw new Error(`precache ${url}: ${res.status}`);
   await cache.put(url, res);
 }
@@ -82,18 +103,10 @@ async function precacheShell(cache) {
   await Promise.all(critical.map((url) => precacheOne(cache, url)));
   // Hashed bundle/CSS names change every build; discover them from the
   // document the server actually serves, not a baked-in list.
-  let res;
-  try {
-    res = await fetch("/", {
-      credentials: "same-origin",
-      cache: "reload",
-      signal: timeoutSignal(),
-    });
-  } catch (err) {
-    if (err && (err.name === "AbortError" || err.name === "TimeoutError"))
-      throw new Error("precache /: timed out");
-    throw err;
-  }
+  const res = await fetchRetry("/", {
+    credentials: "same-origin",
+    cache: "reload",
+  });
   if (!res.ok) throw new Error(`precache /: ${res.status}`);
   const copy = res.clone();
   const html = await res.text();
@@ -106,35 +119,37 @@ async function precacheShell(cache) {
   await Promise.all([...urls].map((url) => precacheOne(cache, url)));
   // Route chunks are referenced from inside the entry bundle, not the
   // HTML; follow those references so the offline shell can boot.
-  const chunks = new Set();
-  for (const url of urls) {
-    if (!url.endsWith(".js")) continue;
-    let jsRes;
-    try {
-      jsRes = await fetch(url, { cache: "reload", signal: timeoutSignal() });
-    } catch (err) {
-      if (err && (err.name === "AbortError" || err.name === "TimeoutError"))
-        throw new Error(`precache chunk scan ${url}: timed out`);
-      throw err;
+  // Round 18: follow a second level too — assets referenced only from
+  // the route chunk (Rich's Basis transcoder was the cautionary tale)
+  // were never precached, so an offline relaunch after a first visit
+  // that installed but never runtime-cached them could not boot.
+  const known = new Set(urls);
+  let frontier = [...urls].filter((u) => u.endsWith(".js"));
+  for (let level = 0; level < 2 && frontier.length; level++) {
+    const chunks = new Set();
+    for (const url of frontier) {
+      const jsRes = await fetchRetry(url, { cache: "reload" });
+      if (!jsRes.ok) throw new Error(`precache chunk scan ${url}: ${jsRes.status}`);
+      const js = await jsRes.text();
+      // Round 15: only quoted asset references are real chunks; a bare
+      // assets/... string in code or copy used to 404 and fail every
+      // install closed forever.
+      for (const m of js.matchAll(/["'`](?:\.?\/|\/)assets\/([\w.-]+\.(?:js|css|wasm))["'`]/g)) {
+        const chunk = `/assets/${m[1]}`;
+        if (!known.has(chunk)) chunks.add(chunk);
+      }
+      // Route chunks load via import(`./routes-<hash>.js`) relative to
+      // /assets/; follow those too so offline boot does not depend on
+      // the HTML modulepreload list alone.
+      for (const m of js.matchAll(/import\(\s*["'`](?:\.\/)?([\w.-]+\.js)["'`]\s*\)/g)) {
+        const chunk = `/assets/${m[1]}`;
+        if (!known.has(chunk)) chunks.add(chunk);
+      }
     }
-    if (!jsRes.ok) throw new Error(`precache chunk scan ${url}: ${jsRes.status}`);
-    const js = await jsRes.text();
-    // Round 15: only quoted asset references are real chunks; a bare
-    // assets/... string in code or copy used to 404 and fail every
-    // install closed forever.
-    for (const m of js.matchAll(/["'`](?:\.?\/|\/)assets\/([\w.-]+\.(?:js|css))["'`]/g)) {
-      const chunk = `/assets/${m[1]}`;
-      if (!urls.has(chunk)) chunks.add(chunk);
-    }
-    // Route chunks load via import(`./routes-<hash>.js`) relative to
-    // /assets/; follow those too so offline boot does not depend on
-    // the HTML modulepreload list alone.
-    for (const m of js.matchAll(/import\(\s*["'`](?:\.\/)?([\w.-]+\.js)["'`]\s*\)/g)) {
-      const chunk = `/assets/${m[1]}`;
-      if (!urls.has(chunk)) chunks.add(chunk);
-    }
+    await Promise.all([...chunks].map((url) => precacheOne(cache, url)));
+    for (const c of chunks) known.add(c);
+    frontier = [...chunks].filter((u) => u.endsWith(".js"));
   }
-  await Promise.all([...chunks].map((url) => precacheOne(cache, url)));
 }
 
 self.addEventListener("install", (event) => {
@@ -240,7 +255,7 @@ async function cacheFirst(request, cacheName) {
   }
   let res;
   try {
-    res = await fetch(request);
+    res = await fetch(request, { signal: timeoutSignal(RUNTIME_TIMEOUT_MS) });
   } catch {
     // Aborted (navigation away, timeout) or offline with nothing
     // cached: answer 503 instead of rejecting respondWith with a
@@ -250,8 +265,14 @@ async function cacheFirst(request, cacheName) {
       headers: { "Content-Type": "text/plain" },
     });
   }
-  if (res.ok || res.type === "opaque") {
-    cache.put(request, res.clone()).catch(() => {});
+  // Round 18: loadRidge retry variants (&retry=N) are cache-busters;
+  // storing them polluted the shell with duplicate ridge copies that
+  // activation pruning never reclaimed. Only canonical URLs are stored.
+  if ((res.ok || res.type === "opaque") && !/[?&]retry=/.test(request.url)) {
+    cache
+      .put(request, res.clone())
+      .then(() => (cacheName === RUNTIME ? pruneRuntime() : undefined))
+      .catch(() => {});
   }
   return res;
 }
@@ -275,7 +296,7 @@ async function rangeFromCache(request, cacheName) {
   if (!full) {
     let res;
     try {
-      res = await fetch(request.url);
+      res = await fetch(request.url, { signal: timeoutSignal(RUNTIME_TIMEOUT_MS) });
     } catch {
       return new Response("Offline and not downloaded yet.", {
         status: 503,
@@ -283,7 +304,10 @@ async function rangeFromCache(request, cacheName) {
       });
     }
     if (!res.ok) return res;
-    cache.put(request.url, res.clone()).catch(() => {});
+    cache
+      .put(request.url, res.clone())
+      .then(() => (cacheName === RUNTIME ? pruneRuntime() : undefined))
+      .catch(() => {});
     full = res;
   }
   const buf = await full.clone().arrayBuffer();
@@ -323,7 +347,7 @@ async function networkFirst(request, fallbackUrl) {
   try {
     // Round 15: a hanging navigation (captive portal, dead radio) never
     // reached the offline fallback; bound it like precache fetches.
-    const res = await fetch(request, { signal: timeoutSignal() });
+    const res = await fetch(request, { signal: timeoutSignal(NAV_TIMEOUT_MS) });
     if (res.ok) cache.put(fallbackUrl || request, res.clone()).catch(() => {});
     return res;
   } catch (err) {
@@ -331,6 +355,15 @@ async function networkFirst(request, fallbackUrl) {
       (await cache.match(request)) ||
       (fallbackUrl && (await cache.match(fallbackUrl)));
     if (hit) return hit;
+    // Round 18: nothing cached and the bounded fetch timed out — the
+    // network may merely be slow, so retry once untimed before
+    // declaring offline (first visit on a slow link got a 503 page
+    // instead of the game).
+    try {
+      return await fetch(request);
+    } catch {
+      // fall through to the offline answer
+    }
     // Nothing cached and the network aborted/failed: a plain offline
     // answer beats rejecting the navigation with AbortError.
     return new Response(

@@ -379,3 +379,20 @@ keys with older exports.
   not inert, so a self-disabling Deploy button cannot strand focus
   for the whole kit wait. Hidden-tab deploy hold + cancel tap/Esc
   from round 17 kept. creamy-v17b (ridge hash unchanged).
+
+## Round 18 (2026-12-30, Gabriel loop, three-part process)
+- SW timeout: per-class bounds (nav 4 s, precache 10 s, runtime 30 s);
+  runtime/range fetches were unbounded and hung forever on a stalled
+  network. Navigation with no cached shell retries once untimed
+  instead of serving the 503 page to a merely slow first visit.
+- SW retry: precache retries one transient failure (network/timeout/
+  5xx) per file; 4xx still fails fast, install stays fail-closed.
+  loadRidge validates the module shape so a deploy-flip chunk without
+  RidgeGame counts as a failed attempt and retries.
+- SW cache: &retry=N variants are never stored (duplicate ridge copies
+  polluted the shell); runtime cache prunes on put, not only on
+  activation; chunk scan follows two levels (route-chunk-only assets).
+- HUD: max/pct sanitized at display (NaN/0 max showed NaN and an
+  invalid progressbar). Maya versioned URLs, bundled decoder, stable
+  labels/aria-pressed, kit preload/stream truthful labels kept.
+  creamy-v18-3ed3e4b2 (ridge hash unchanged).

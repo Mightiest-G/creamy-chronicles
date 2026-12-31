@@ -166,10 +166,20 @@ function Home() {
     if (e.detail > 0) e.currentTarget.blur();
   });
   const title = hud.mode === "brief" ? "Forest Ridge · Evening brief" : hud.mode === "hub" ? "Forest Ridge · Camp" : "Forest Ridge";
-  const clampHp = (hp: number, max: number) => Math.max(0, Math.min(Math.max(0, max), Number.isFinite(hp) ? hp : 0));
-  const hpShown = clampHp(hud.hp, hud.maxHp);
-  const mayaShown = clampHp(hud.mayaHp, hud.mayaMax);
-  const biancaShown = clampHp(hud.biancaHp, hud.biancaMax);
+  // Round 18 HUD: max/pct were rendered raw — a NaN/0 max from a
+  // half-loaded save showed "NaN" in the panel and an invalid
+  // progressbar (valuemax 0/NaN, width NaN%). Sanitize at display;
+  // the ridge emit stays untouched.
+  const safeMax = (max: number, fallback: number) =>
+    Number.isFinite(max) && max > 0 ? Math.floor(max) : fallback;
+  const maxShown = safeMax(hud.maxHp, INITIAL.maxHp);
+  const mayaMaxShown = safeMax(hud.mayaMax, INITIAL.mayaMax);
+  const biancaMaxShown = safeMax(hud.biancaMax, INITIAL.biancaMax);
+  const clampHp = (hp: number, max: number) => Math.max(0, Math.min(max, Number.isFinite(hp) ? Math.floor(hp) : 0));
+  const hpShown = clampHp(hud.hp, maxShown);
+  const mayaShown = clampHp(hud.mayaHp, mayaMaxShown);
+  const biancaShown = clampHp(hud.biancaHp, biancaMaxShown);
+  const pctShown = hud.pct !== null && Number.isFinite(hud.pct) ? Math.max(0, Math.min(100, Math.round(hud.pct))) : null;
   const loyaltyShown = Math.max(0, Math.min(9999, Math.floor(hud.loyalty) || 0));
 
   return (
@@ -224,7 +234,7 @@ function Home() {
             <div className="flex items-baseline justify-between gap-3">
               <h1 className="font-display text-lg leading-tight text-accent">Capt. Valerie</h1>
               <p className="text-sm text-muted">
-                {hpShown}/{hud.maxHp}
+                {hpShown}/{maxShown}
               </p>
             </div>
             <div
@@ -232,22 +242,22 @@ function Home() {
               role="progressbar"
               aria-label="Valerie health"
               aria-valuemin={0}
-              aria-valuemax={hud.maxHp}
+              aria-valuemax={maxShown}
               aria-valuenow={hpShown}
             >
               <div
                 className={hud.low ? "h-full bg-danger" : "h-full bg-ok"}
-                style={{ width: `${hud.maxHp > 0 ? Math.max(0, Math.min(100, (hpShown / hud.maxHp) * 100)) : 0}%` }}
+                style={{ width: `${(hpShown / maxShown) * 100}%` }}
               />
             </div>
             <p className="mt-2 text-sm text-fg">
               Sgt. Maya <strong className="text-accent">{mayaShown}</strong>
-              <span className="text-muted">/{hud.mayaMax}</span>
+              <span className="text-muted">/{mayaMaxShown}</span>
               {mayaShown <= 0 && <span className="text-danger"> · down</span>}
             </p>
             <p className="mt-1 text-sm text-fg">
               Cpl. Bianca <strong className="text-accent">{biancaShown}</strong>
-              <span className="text-muted">/{hud.biancaMax}</span>
+              <span className="text-muted">/{biancaMaxShown}</span>
               {biancaShown <= 0 && <span className="text-danger"> · down</span>}
             </p>
             <p className="mt-2 text-sm text-fg">
@@ -340,9 +350,9 @@ function Home() {
           </section>
         )}
       </div>
-      {hud.pct !== null && (
+      {pctShown !== null && (
         <p aria-hidden="true" className="pointer-events-none absolute top-[28%] left-1/2 z-20 -translate-x-1/2 font-display text-5xl text-accent">
-          {Math.max(0, Math.min(100, hud.pct))}%
+          {pctShown}%
         </p>
       )}
       {hud.paused && hud.ended === "none" && (

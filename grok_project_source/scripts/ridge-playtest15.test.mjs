@@ -14,9 +14,9 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v17b", () => {
+test("SW/load hash matches ridge.js, creamy-v18", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v17b-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v18-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
 });
@@ -52,7 +52,7 @@ test("save version rejected when wrong; audio prefs strict boolean; loyalty clam
 });
 
 test("SW nav timeout, quoted chunk scan, fail-closed kept", () => {
-  assert.match(sw, /fetch\(request, \{ signal: timeoutSignal\(\) \}\)/);
+  assert.match(sw, /fetch\(request, \{ signal: timeoutSignal\(NAV_TIMEOUT_MS\) \}\)/); // round 18 per-class
   assert.match(sw, /import\\\(\\s\*\[\"'`\]/);
   assert.match(sw, /precache: no hashed assets in document/);
   assert.doesNotMatch(sw, /matchAll\(\/assets\\\//);

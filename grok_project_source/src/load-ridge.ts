@@ -23,7 +23,7 @@ export async function loadRidge(
     }
     const url = attempt === 1 ? RIDGE_URL : `${RIDGE_URL}&retry=${attempt}`;
     try {
-      return await Promise.race([
+      const mod = await Promise.race([
         new Function(`return import(${JSON.stringify(url)})`)() as Promise<{
           RidgeGame: RidgeCtor;
         }>,
@@ -31,6 +31,13 @@ export async function loadRidge(
           setTimeout(() => reject(new Error("ridge chunk timed out")), ATTEMPT_TIMEOUT_MS),
         ),
       ]);
+      // Round 18: a deploy flipping mid-load can serve a module
+      // without RidgeGame; that used to throw in the caller with no
+      // retry. Validate here so it counts as a failed attempt.
+      if (!mod || typeof mod.RidgeGame !== "function") {
+        throw new Error("ridge chunk missing RidgeGame");
+      }
+      return mod;
     } catch (err) {
       lastError = err;
     }

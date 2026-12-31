@@ -1,0 +1,49 @@
+// Round 18 (Gabriel loop, 2026-12-30): SW per-class timeouts +
+// transient precache retry + retry-variant cache exclusion + runtime
+// prune on put + two-level chunk scan, HUD max/pct sanitizing,
+// loadRidge module validation. Maya versioned URLs kept. creamy-v18.
+import { test } from "node:test";
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { createHash } from "node:crypto";
+const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
+const ridge = read("../public/game/ridge.js");
+const index = read("../src/routes/index.tsx");
+const sw = read("../public/sw.js");
+const load = read("../src/load-ridge.ts");
+test("SW/load hash matches ridge.js, creamy-v18", () => {
+  const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v18-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
+  assert.ok((ridge.match(/\.glb\?v=20261229/g) || []).length >= 3);
+});
+test("SW timeouts per class, runtime bounded, nav untimed retry", () => {
+  assert.match(sw, /NAV_TIMEOUT_MS = 4000/);
+  assert.match(sw, /RUNTIME_TIMEOUT_MS = 30000/);
+  assert.match(sw, /fetch\(request, \{ signal: timeoutSignal\(RUNTIME_TIMEOUT_MS\) \}\)/);
+  assert.match(sw, /fetch\(request\.url, \{ signal: timeoutSignal\(RUNTIME_TIMEOUT_MS\) \}\)/);
+  assert.match(sw, /retry once untimed/);
+});
+test("SW precache retries transient once, 4xx fails fast, two-level scan", () => {
+  assert.match(sw, /async function fetchRetry/);
+  assert.match(sw, /res\.ok \|\| res\.status < 500 \|\| attempt === 2/);
+  assert.match(sw, /for \(let level = 0; level < 2 && frontier\.length; level\+\+\)/);
+  assert.match(sw, /js\|css\|wasm/);
+});
+test("SW cache: retry variants not stored, runtime pruned on put", () => {
+  assert.ok(sw.includes("retry=/.test(request.url)"));
+  assert.match(sw, /cacheName === RUNTIME \? pruneRuntime\(\)/);
+  // models still page-owned, never SW-cached
+  assert.match(sw, /url\.pathname\.endsWith\("\.glb"\)\) return;/);
+});
+test("HUD max/pct sanitized, progressbar valid", () => {
+  assert.match(index, /const safeMax =/);
+  assert.match(index, /aria-valuemax=\{maxShown\}/);
+  assert.match(index, /pctShown !== null/);
+  assert.doesNotMatch(index, /\{hpShown\}\/\{hud\.maxHp\}/);
+});
+test("loadRidge validates module shape so bad chunk retries", () => {
+  assert.match(load, /typeof mod\.RidgeGame !== "function"/);
+  assert.match(load, /ridge chunk missing RidgeGame/);
+});

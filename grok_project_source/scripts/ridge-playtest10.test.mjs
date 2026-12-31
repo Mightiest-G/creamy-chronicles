@@ -16,9 +16,9 @@ const load = read("../src/load-ridge.ts");
 const styles = read("../src/styles.css");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v17b", () => {
+test("SW/load hash matches ridge.js, creamy-v18", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v17b-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v18-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
 });
@@ -68,7 +68,7 @@ test("flaky precache fails install instead of pruning the good shell", async () 
     if (url.includes("ridge.js")) return new Response("nope", { status: 500 });
     return new Response('<script src="/assets/index-AAA.js"></script>', { status: 200 });
   };
-  vm.runInNewContext(sw, { self, caches, fetch: fetchStub, URL, Response, Request, console });
+  vm.runInNewContext(sw, { self, caches, fetch: fetchStub, URL, Response, Request, console, setTimeout });
   stores.set("creamy-v9-old-shell", new Map());
   let installed;
   handlers.install({ waitUntil: (p) => (installed = p) });
