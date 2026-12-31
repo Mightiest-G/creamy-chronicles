@@ -47,15 +47,15 @@ test("audio toggles are truthful: no hidden play, fade cannot strand volume", ()
 
 test("kit partial arrival is a partial state, not a full field-kit claim", () => {
   assert.match(ridge, /campKitShown=inKit===3\?`intact`:inKit===0\?`underwear`:`partial`/); // round 9
-  assert.match(ridge, /field kit on \$\{.*length\} of 3\./);
+  assert.match(ridge, /field kit on \$\{n\} of 3\./); // round 16 arrival count
   assert.match(index, /campKitCount > 0 \? "mixed"/);
-  assert.match(index, /Field kit \(\$\{hud\.campKitCount\}\/3\)/); // round 14 stable label
+  assert.match(index, />\s*Field kit\s*</); // round 16 stable visible label, n/3 in aria-label
 });
 
 test("Start-over confirm disarms on timeout, blur, and choosing Load", () => {
   assert.match(ridge, /armTimer=window\.setTimeout\(disarm,6000\)/);
   assert.match(ridge, /i\.addEventListener\(`blur`,\(\)=>\{if\(armed\)disarm\(\)\}\)/);
-  assert.match(ridge, /a\.addEventListener\(`click`,\(\)=>\{if\(armed\)disarm\(\);s&&this\.beginStart\(!1\)\}\)/);
+  assert.match(ridge, /let gateA=this\._gateTap\(a\);a\.addEventListener\(`click`,ev=>\{if\(!gateA\(ev\)\)return;if\(armed\)disarm\(\);s&&this\.beginStart\(!1\)\}\)/); // round 16 pointer gate
   assert.match(ridge, /disarm=\(\)=>\{armed=!1;window\.clearTimeout\(armTimer\);i\.textContent=`▶ {2}Start Game`/);
 });
 

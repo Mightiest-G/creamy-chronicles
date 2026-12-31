@@ -20,7 +20,8 @@
    Tenth playtest fix: precaching used to be allSettled-and-hope — a
    flaky install still activated, pruned the previous good shell and
    runtime, and left offline play broken until the next deploy. Now
-   the critical shell (document, ridge, meshopt, hashed bundles and
+   the critical shell (document, ridge with its bundled meshopt
+   decoder, hashed bundles and
    their chunks) must precache completely or install FAILS, so the
    old worker keeps serving and the update retries next visit; only
    a verified shell ever prunes its predecessor. The audio runtime
@@ -28,14 +29,13 @@
    URLs) instead of being deleted and re-downloaded every release,
    and the newest old runtime is kept one generation so pre-versioning
    audio entries can migrate instead of re-downloading. */
-const VERSION = "creamy-v15-5d6ce8ce";
+const VERSION = "creamy-v16-e3af3778";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = "creamy-runtime-v1";
 const AUDIO_VERSION = "20261229";
 const PRECACHE = [
   "/",
-  "/game/ridge.js?v=20261229-5d6ce8ce",
-  "/game/meshopt_decoder.module.js",
+  "/game/ridge.js?v=20261230-e3af3778",
   "/favicon.svg",
   "/__grok/manifest.webmanifest",
   "/__grok/icon-180.png",

@@ -1,6 +1,6 @@
 // Twelfth playtest fixes (Gabriel loop, 2026-12-29): kit stalled/failed
 // delivery recovery, first-load gating, focus BODY loss, ambush
-// wording; Maya head versioned URLs kept. creamy-v15.
+// wording; Maya head versioned URLs kept. creamy-v16.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,26 +13,27 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v15", () => {
+test("SW/load hash matches ridge.js, creamy-v16", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v15-${h}"`));
-  assert.ok(sw.includes(`/game/ridge.js?v=20261229-${h}`));
-  assert.ok(load.includes(`/game/ridge.js?v=20261229-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v16-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
 });
 
 test("kit delivery recovery: only missing kits, re-entry guard, retry triggers", () => {
   assert.match(ridge, /loadFieldKits\(\)\{if\(this\._kitsLoading\)return;/);
-  assert.match(ridge, /e=all\.filter\(\(\[who,kind\]\)=>!this\.fieldBodies\[who\]\?\.\[kind\]\)/);
-  assert.match(ridge, /let okKits=all\.length-e\.length/);
+  assert.match(ridge, /missing=all\.filter\(\(\[who,kind\]\)=>!this\.fieldBodies\[who\]\?\.\[kind\]\)/); // round 16
+  assert.match(ridge, /let okKits=all\.length-missing\.length/); // round 16
   assert.match(ridge, /Field kits failed \(0 of \$\{all\.length\}\) — camp kits stay on\. Press Field kit to try delivery again\./);
   // swapKit and deploy both re-try a failed delivery
   assert.match(ridge, /retrying=next===`intact`&&missing&&this\.fieldKitsDone&&!this\._kitsLoading;if\(retrying\)this\.loadFieldKits\(\)/);
   assert.match(ridge, /the missing kits did not arrive, so delivery is being tried again/);
-  assert.match(ridge, /if\(this\.heroDone&&this\.fieldKitsDone&&this\.fieldKitsFail>0\)this\.loadFieldKits\(\)/);
+  assert.match(ridge, /if\(intactN\(\)<3&&this\.fieldKitsDone&&!this\._kitsLoading\)this\.loadFieldKits\(\)/); // round 16 combat-kit gate
 });
 
 test("first-load gating: deploy cap needs heroDone, hub keys blocked while deploying", () => {
-  assert.match(ridge, /if\(this\.fieldKitsDone\|\|\(this\.heroDone&&Date\.now\(\)-e>12e3\)\)/);
+  assert.match(ridge, /cap=this\.heroDone\?12e3:30e3/); // round 16: 12s once camp settled, 30s ceiling
+  assert.match(ridge, /if\(n<3&&this\._kitsLoading&&waited<=cap\)/);
   assert.match(ridge, /talk\(\)\{if\(this\.paused\|\|this\.mode!==`hub`\|\|this\.busy\|\|this\._deploying\)return;/);
   assert.match(ridge, /swapKit\(\)\{if\(this\.mode!==`hub`\|\|this\.paused\|\|this\.busy\|\|this\._deploying\)return;/);
   assert.match(ridge, /if\(this\.mode===`hub`\)\{if\(this\._deploying\)return;/);

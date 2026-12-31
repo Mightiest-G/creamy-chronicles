@@ -319,3 +319,44 @@ keys with older exports.
   identical consecutive announcements toggle a zero-width suffix so
   screen readers re-announce them. Esc during deploy, hidden-tab
   no-false-pause and Maya versioned URLs (`maya*.glb?v=20261229`) kept.
+
+## Round 16 — Gabriel better routes (2026-12-30)
+
+- Decoder bundled: the meshopt decoder is vendored INTO `ridge.js`
+  (license header kept, `public/game/meshopt_decoder.module.js`
+  deleted, SW precache entry removed — precaching ridge.js precaches
+  the decoder). `loadGltf` sets it synchronously; the old dynamic
+  import, 15 s stall race, null-retry and "model decoder failed" path
+  are gone. Wasm instantiation starts at module evaluation and
+  GLTFLoader awaits `decoder.ready` at parse time, so model downloads
+  never wait on the decoder.
+- Kits preload/stream: `loadFieldKits` starts in the constructor in
+  parallel with the camp models (was: only after all 6 camp/weapon
+  models settled). Intact (combat) kits stream first at high fetch
+  priority, damaged kits follow at low priority so they never steal
+  bandwidth from deploy. Each arrival records `_kitAt` ms (snapshot /
+  `?debug` hook), re-emits so the kit aria-label count is truthful,
+  and updates the deploy loading label `Loading combat kits… n/3`.
+- Deploy gates on intact kits only: 3/3 intact deploys immediately
+  even while damaged kits still stream. Otherwise it waits bounded
+  (12 s once camp models settled, 30 s ceiling, held while hidden),
+  then deploys naming the truth ("Deploying with field kit n of 3 —
+  camp clothes stay on the rest until their kits arrive"); kits that
+  land mid-battle are worn via `wearSquadKits`. The old 30 s
+  stall-abort-to-camp path is removed. Failed delivery still retries
+  on Field kit / Deploy.
+- Pointer events unified: canvas tiles keep pointerdown/up/cancel +
+  context-menu clear, now with `setPointerCapture`. Every button
+  (React HUD/Pause via `useTapGate`, ridge audio/title via
+  `_gateTap`) shares the tile rule: mouse/touch/pen through Pointer
+  Events, activation once on click (no touch+mouse double-fire),
+  right/middle ignored, press held over 800 ms is not a tap, sliding
+  off / pointercancel / context menu clears the pending tap.
+  Keyboard/SR activation (detail 0) always passes.
+- Stable labels, aria only: Pause icon/label, Field kit, Cover
+  ambush, Reset, Camp, Music and Sound effects keep fixed visible
+  text; state rides `aria-pressed` (mixed for partial kit) and the
+  kit direction + n/3 count rides its `aria-label`. No label-swap +
+  pressed double-state for screen readers.
+- Maya versioned URLs (`maya*.glb?v=20261229`) kept; sculpt/mouth/
+  hair untouched. creamy-v16.

@@ -17,7 +17,7 @@ test("kit toggle label flips only after a kit is actually worn", () => {
   assert.match(ridge, /campKit:this\.campKitShown\?\?this\.campWear/);
   assert.doesNotMatch(ridge, /campKit:this\.campWear/);
   // A kit arriving after the request updates the shown state then, and re-emits.
-  assert.match(ridge, /this\.wearField\(who,`intact`\)&&\(this\.campKitShown=\[`valerie`,`maya`,`bianca`\]\.every/);
+  assert.match(ridge, /this\.wearField\(who,`intact`\)&&\(this\.campKitShown=n===3\?`intact`:`partial`/); // round 16 arrival count
   assert.match(ridge, /this\.campKitShown=worn===3\?`intact`:worn===0\?`underwear`:`partial`;this\.enterCampVisual\(\)/);
   // Returning to camp resets the shown kit with the desired one.
   assert.match(ridge, /this\.campWear=`underwear`,this\.campKitShown=`underwear`,this\.campKitTarget=`underwear`,this\.mode=`hub`/);

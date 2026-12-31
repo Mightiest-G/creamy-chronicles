@@ -66,7 +66,6 @@ test("offline: install precaches the hashed bundle, CSS and route chunk", async 
     "/assets/index-AAA.js",
     "/assets/styles-BBB.css",
     "/assets/routes-CCC.js",
-    "/game/meshopt_decoder.module.js",
   ]) {
     assert.ok(shell.has(url), `precached ${url}`);
   }

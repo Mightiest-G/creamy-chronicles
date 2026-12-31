@@ -43,6 +43,6 @@ test("music and SFX toggles are split, persisted, and SFX-off stops playing soun
 
 test("compressed models-v2 loader with retry cap is kept", () => {
   assert.match(ridge, /models-v2\//);
-  assert.match(ridge, /meshopt_decoder\.module\.js/);
+  assert.match(ridge, /var MeshoptDecoder = \(function \(\) \{/); // round 16 bundled, no separate decoder file
   assert.match(ridge, /i>=3/);
 });

@@ -1,5 +1,5 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState, type ButtonHTMLAttributes } from "react";
+import { useEffect, useRef, useState, type ButtonHTMLAttributes, type MouseEventHandler } from "react";
 import { Crosshair, Hourglass, MessageSquare, Pause, Play, RotateCcw, Shield, Tent } from "lucide-react";
 import type { RidgeHud } from "@/game-ridge";
 import { loadRidge } from "@/load-ridge";
@@ -156,6 +156,10 @@ function Home() {
     }
   }, [hud, overlayOpen]);
 
+  const pauseTap = useTapGate((e) => {
+    gameRef.current?.togglePause();
+    if (e.detail > 0) e.currentTarget.blur();
+  });
   const title = hud.mode === "brief" ? "Forest Ridge · Evening brief" : hud.mode === "hub" ? "Forest Ridge · Camp" : "Forest Ridge";
   const clampHp = (hp: number, max: number) => Math.max(0, Math.min(Math.max(0, max), Number.isFinite(hp) ? hp : 0));
   const hpShown = clampHp(hud.hp, hud.maxHp);
@@ -190,10 +194,10 @@ function Home() {
                 aria-label="Pause"
                 aria-pressed={hud.paused}
                 disabled={hud.deploying}
-                onClick={(e) => { gameRef.current?.togglePause(); if (e.detail > 0) e.currentTarget.blur(); }}
+                {...pauseTap}
                 className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-bg/70 text-fg hover:border-accent hover:text-accent"
               >
-                {hud.paused ? <Play className="size-4" aria-hidden /> : <Pause className="size-4" aria-hidden />}
+                <Pause className="size-4" aria-hidden />
               </button>
             )}
           </div>
@@ -262,7 +266,7 @@ function Home() {
                   Talk
                 </HudButton>
                 <HudButton tone="accent" disabled={!hud.canHub} aria-label={hud.campKitTarget === "intact" ? `Field kit on ${hud.campKitCount} of 3. Press to swap back to camp clothes.` : `Field kit on ${hud.campKitCount} of 3, camp clothes on ${3 - hud.campKitCount} of 3. Press to put the field kit on.`} aria-pressed={hud.campKitCount === 3 ? true : hud.campKitCount > 0 ? "mixed" : false} onClick={() => gameRef.current?.swapKit()}>
-                  {`Field kit (${hud.campKitCount}/3)`}
+                  Field kit
                 </HudButton>
                 <HudButton tone="accent" disabled={!hud.canHub} aria-label="Deploy to Forest Ridge" onClick={() => gameRef.current?.deploy()}>
                   <Shield className="size-4" aria-hidden />
@@ -410,25 +414,93 @@ function HudButton({
     tone === "accent"
       ? "border-accent bg-accent text-bg hover:opacity-90"
       : "border-line bg-bg/70 text-fg hover:border-accent hover:text-accent";
+  const tap = useTapGate((e) => {
+    onClick?.(e);
+    // A pointer click must not leave focus on the HUD button, or the
+    // next Enter re-triggers it instead of confirming the tile.
+    // Keyboard activation (detail 0) keeps focus where the player put it.
+    if (e.detail > 0) {
+      const canvas = document.querySelector("canvas");
+      if (canvas && !canvas.inert) {
+        e.currentTarget.blur();
+        canvas.focus({ preventScroll: true });
+      }
+    }
+  });
   return (
     <button
       {...rest}
-      onClick={(e) => {
-        onClick?.(e);
-        // A pointer click must not leave focus on the HUD button, or the
-        // next Enter re-triggers it instead of confirming the tile.
-        // Keyboard activation (detail 0) keeps focus where the player put it.
-        if (e.detail > 0) {
-          const canvas = document.querySelector("canvas");
-          if (canvas && !canvas.inert) {
-            e.currentTarget.blur();
-            canvas.focus({ preventScroll: true });
-          }
-        }
-      }}
+      {...tap}
       className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${look} ${className}`}
     >
       {children}
     </button>
   );
+}
+
+// Round 16 (Gabriel better routes): one pointer-event tap rule for every
+// button, matching the canvas tiles — mouse/touch/pen unified through
+// Pointer Events (no touch+mouse double-fire: activation still happens
+// once, on click; the pointer handlers only gate it), right/middle
+// buttons ignored, a press held over 800 ms is not a tap, sliding off
+// the button or a context menu / pointercancel clears the pending tap.
+// Keyboard and screen-reader activation (click with detail 0, no
+// preceding pointer press) always passes.
+function useTapGate(onClick?: MouseEventHandler<HTMLButtonElement>) {
+  const down = useRef<{ id: number; at: number } | null>(null);
+  const suppressAt = useRef(0);
+  const suppress = () => {
+    suppressAt.current = performance.now();
+  };
+  return {
+    onPointerDown: (e: React.PointerEvent<HTMLButtonElement>) => {
+      suppressAt.current = 0;
+      if (e.button !== 0 && e.pointerType !== "touch") {
+        suppress();
+        down.current = null;
+        return;
+      }
+      down.current = { id: e.pointerId, at: performance.now() };
+      try {
+        e.currentTarget.setPointerCapture(e.pointerId);
+      } catch {
+        // Capture is best-effort; window-level click still gates.
+      }
+    },
+    onPointerUp: (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (!down.current || e.pointerId !== down.current.id) return;
+      const held = performance.now() - down.current.at;
+      const r = e.currentTarget.getBoundingClientRect();
+      const outside =
+        e.clientX < r.left || e.clientX > r.right || e.clientY < r.top || e.clientY > r.bottom;
+      down.current = null;
+      if (held > 800 || outside || (e.button !== 0 && e.pointerType !== "touch")) suppress();
+    },
+    onPointerCancel: (e: React.PointerEvent<HTMLButtonElement>) => {
+      if (down.current && e.pointerId === down.current.id) {
+        down.current = null;
+        suppress();
+      }
+    },
+    onContextMenu: (e: React.MouseEvent<HTMLButtonElement>) => {
+      e.preventDefault();
+      down.current = null;
+      suppress();
+    },
+    onKeyDown: (e: React.KeyboardEvent<HTMLButtonElement>) => {
+      if (e.key === "Enter" || e.key === " ") {
+        suppressAt.current = 0;
+        down.current = null;
+      }
+    },
+    onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
+      if (suppressAt.current && performance.now() - suppressAt.current < 1000) {
+        suppressAt.current = 0;
+        e.preventDefault();
+        return;
+      }
+      if (e.detail > 0 && e.button !== 0) return;
+      onClick?.(e);
+    },
+  };
 }

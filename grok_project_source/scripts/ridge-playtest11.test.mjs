@@ -15,11 +15,11 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v15", () => {
+test("SW/load hash matches ridge.js, creamy-v16", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v15-${h}"`));
-  assert.ok(sw.includes(`/game/ridge.js?v=20261229-${h}`));
-  assert.ok(load.includes(`/game/ridge.js?v=20261229-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v16-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
 });
 
 test("Pause width: button shrink-0 44px, title min-w-0, dialog bounded", () => {

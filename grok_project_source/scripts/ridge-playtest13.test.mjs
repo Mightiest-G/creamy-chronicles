@@ -1,7 +1,7 @@
 // Thirteenth playtest fixes (Gabriel loop, 2026-12-30): Esc handling
 // (deploy cancel, no pause behind title/loading/ended), deploy stall
 // abort, pause suspends/resumes audio, Music/Sound aria-pressed sync.
-// Maya head versioned URLs kept. creamy-v15.
+// Maya head versioned URLs kept. creamy-v16.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,11 +14,11 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v15", () => {
+test("SW/load hash matches ridge.js, creamy-v16", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v15-${h}"`));
-  assert.ok(sw.includes(`/game/ridge.js?v=20261229-${h}`));
-  assert.ok(load.includes(`/game/ridge.js?v=20261229-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v16-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
 });
 
 test("Esc: cancels deploy, never pauses behind title/loading/ended/brief", () => {
@@ -28,10 +28,10 @@ test("Esc: cancels deploy, never pauses behind title/loading/ended/brief", () =>
   assert.match(ridge, /Deploy cancelled — still in camp\./);
 });
 
-test("deploy flow: ended guard, 30s stall abort to camp, hidden tab holds timer", () => {
+test("deploy flow: ended guard, bounded wait then camp-clothes deploy, hidden tab holds timer", () => {
   assert.match(ridge, /deploy\(\)\{if\(this\.paused\|\|this\.busy\|\|this\._deploying\|\|this\.ended!==`none`\)return;/);
-  assert.match(ridge, /Date\.now\(\)-e>30e3/);
-  assert.match(ridge, /Deploy stalled — the combat kits did not arrive/);
+  assert.match(ridge, /cap=this\.heroDone\?12e3:30e3/); // round 16
+  assert.match(ridge, /Deploying with field kit \$\{n\} of 3 — camp clothes stay on the rest/); // round 16 truthful fallback
   assert.match(ridge, /if\(this\.paused\|\|document\.hidden\)\{e\+=200;return\}/);
 });
 

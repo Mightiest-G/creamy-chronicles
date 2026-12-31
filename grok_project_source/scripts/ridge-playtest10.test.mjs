@@ -16,11 +16,11 @@ const load = read("../src/load-ridge.ts");
 const styles = read("../src/styles.css");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v15", () => {
+test("SW/load hash matches ridge.js, creamy-v16", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v15-${h}"`));
-  assert.ok(sw.includes(`/game/ridge.js?v=20261229-${h}`));
-  assert.ok(load.includes(`/game/ridge.js?v=20261229-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v16-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
 });
 
 test("every model and audio URL is versioned; migration spares Maya", () => {
@@ -89,8 +89,9 @@ test("chunk stall aborts + cancels; progress monotonic and total-less", () => {
   assert.match(ridge, /c\.abort\(\);try\{await reader\.cancel\(\)\}catch\{\}throw Error\(`download stalled`\)/);
   assert.match(ridge, /this\._loadParts\[e\]=Math\.max\(this\._loadParts\[e\]\|\|0,frac\)/);
   assert.match(ridge, /got\/\(got\+4e6\)/); // no content-length: MB progress
-  assert.match(ridge, /race\(this\._meshopt,15e3\)/);
-  assert.match(ridge, /this\._meshopt=null;return null/);
+  // Round 16: decoder bundled in ridge.js; no decoder fetch/stall race.
+  assert.match(ridge, /r\.setMeshoptDecoder\(MeshoptDecoder\)/);
+  assert.doesNotMatch(ridge, /this\._meshopt/);
 });
 
 test("focus-visible ring everywhere; overlay clicks keep focus", () => {

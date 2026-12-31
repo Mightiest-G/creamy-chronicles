@@ -2,7 +2,7 @@
 // while deploying, hidden-deploy false pause, audio inert behind
 // modal, stable toggle labels, music never restarts paused/hidden,
 // touch cancel, loading focus trap, decoder retry + parse bound,
-// loyalty unlock note. Maya versioned URLs kept. creamy-v15.
+// loyalty unlock note. Maya versioned URLs kept. creamy-v16.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -15,11 +15,11 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v15", () => {
+test("SW/load hash matches ridge.js, creamy-v16", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v15-${h}"`));
-  assert.ok(sw.includes(`/game/ridge.js?v=20261229-${h}`));
-  assert.ok(load.includes(`/game/ridge.js?v=20261229-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v16-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
 });
 
 test("Esc ignored while deploying; Pause disabled; no false hidden pause", () => {
@@ -58,7 +58,7 @@ test("touch cancel: pointerId tap, pointercancel clears, pinch cancels", () => {
   assert.match(ridge, /addEventListener\(`pointercancel`,this\.onCancel\)/);
   assert.match(ridge, /removeEventListener\(`pointercancel`,this\.onCancel\)/);
   assert.match(ridge, /onCancel=e=>\{if\(this\.down&&e\.pointerId===this\.down\.id\)this\.down=null\}/);
-  assert.match(ridge, /if\(this\.down\)\{this\.down=null;return\}this\.down=\{x:e\.clientX,y:e\.clientY,id:e\.pointerId,at:performance\.now\(\)\}/); // round 15 tap timeout
+  assert.match(ridge, /if\(this\.down\)\{this\.down=null;return\}this\.down=\{x:e\.clientX,y:e\.clientY,id:e\.pointerId,at:performance\.now\(\)\};try\{e\.target\.setPointerCapture\(e\.pointerId\)\}catch\{\}/); // round 15 tap timeout, round 16 capture
   assert.match(ridge, /onUp=e=>\{if\(!this\.down\|\|e\.pointerId!==this\.down\.id\)return;/);
 });
 
@@ -68,8 +68,9 @@ test("loading focus: Tab trapped on dialog, no canvas focus inside inert main", 
   assert.match(index, /!main\?\.inert/);
 });
 
-test("decoder retry + parse bound; kit retry and loyalty unlock kept", () => {
-  assert.match(ridge, /if\(!dec\)\{this\._meshopt=null;throw Error\(`model decoder failed`\)\}/);
+test("bundled decoder + parse bound; kit retry and loyalty unlock kept", () => {
+  assert.match(ridge, /var MeshoptDecoder = \(function \(\) \{/); // round 16 vendored in ridge.js
+  assert.doesNotMatch(ridge, /this\._meshopt|model decoder failed/);
   assert.match(ridge, /scene=await race\(new Promise\(\(ok,bad\)=>r\.parse/);
   assert.match(ridge, /loadFieldKits\(\)\{if\(this\._kitsLoading\)return;/);
   assert.match(ridge, /before<2&&this\.loyalty>=2\?this\.note\(`Cover partner unlocked/);
