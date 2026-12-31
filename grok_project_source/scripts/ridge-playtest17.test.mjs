@@ -11,9 +11,9 @@ const ridge = read("../public/game/ridge.js");
 const index = read("../src/routes/index.tsx");
 const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
-test("SW/load hash matches ridge.js, creamy-v17", () => {
+test("SW/load hash matches ridge.js, creamy-v17b", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v17-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v17b-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
 });
@@ -42,4 +42,10 @@ test("revive visuals + decoder fallback", () => {
   assert.match(ridge, /_decoderFailed/);
   assert.match(ridge, /Model decoder unavailable in this browser — stand-ins stay up/);
   assert.ok((ridge.match(/\.glb\?v=20261229/g) || []).length >= 3);
+});
+test("round 17b: SR tap bypass, main-inert focus, deploying rescue", () => {
+  assert.match(index, /e\.detail > 0 && suppressAt\.current/);
+  assert.match(index, /!canvas\.inert && !main\?\.inert/);
+  assert.doesNotMatch(index, /overlayOpen \|\| hud\.deploying\) return/);
+  assert.match(sw, /creamy-v17b-/);
 });

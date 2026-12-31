@@ -105,7 +105,7 @@ test("offline: install precaches the hashed bundle, CSS and route chunk", async 
 });
 
 test("Enter confirms the tile: pointer focus returns to the canvas", () => {
-  assert.match(index, /if \(e\.detail > 0\) \{\s+const canvas = document\.querySelector\("canvas"\);\s+if \(canvas && !canvas\.inert\) \{\s+e\.currentTarget\.blur\(\);\s+canvas\.focus/); // round 10: never blur into the inert canvas
+  assert.match(index, /if \(e\.detail > 0\) \{[\s\S]*?if \(canvas && !canvas\.inert && !main\?\.inert\) \{\s+e\.currentTarget\.blur\(\);\s+canvas\.focus/); // round 10/17b: never blur into inert canvas/main
   // Arrow keys / hotkeys release a focused HUD button before Enter.
   assert.match(ridge, /let releaseFocus=\(\)=>\{if\(tag===`BUTTON`\)\{e\.target\.blur\?\.\(\);this\.renderer\.domElement\.focus/);
   assert.match(ridge, /if\(d\)\{e\.preventDefault\(\),releaseFocus\(\);/);

@@ -13,7 +13,7 @@ const sw = read("../public/sw.js");
 
 test("Maya head-fix URLs stay versioned (round 10: all models)", () => {
   assert.equal(ridge.match(/\.glb\?v=20261229/g).length, 4);
-  assert.match(sw, /const VERSION = "creamy-v\d+-[0-9a-f]{8}"/); // v9 round 9
+  assert.match(sw, /const VERSION = "creamy-v\d+b?-[0-9a-f]{8}"/); // v9 round 9
 });
 
 test("kit partial state carries its direction; label follows it", () => {

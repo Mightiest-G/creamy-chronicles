@@ -13,7 +13,7 @@ const eslint = read("../eslint.config.mjs");
 
 test("SW cache is versioned by the ridge content hash; matches are exact", async () => {
   const hash = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v\\d+-${hash}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v\\d+b?-${hash}"`));
   assert.match(loadRidge, new RegExp(`ridge\\.js\\?v=\\d+-${hash}`));
   assert.match(sw, new RegExp(`/game/ridge\\.js\\?v=\\d+-${hash}`));
   assert.doesNotMatch(sw, /ignoreSearch/);

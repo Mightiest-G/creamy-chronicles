@@ -367,3 +367,15 @@ keys with older exports.
 - SR fallback: HUD live region moved outside <main> (inert under title/loading/deploy); loading label role=status aria-live=polite.
 - Revive: clearEnd restores ally visibility, upright rotation, full HP bars, hides ally ring (reset/camp/beginBattle).
 - Decoder fallback: meshopt/wasm failure fails fast once with truthful stand-in note; no 3x retry stall per model. Maya versioned URLs kept. creamy-v17-3ed3e4b2.
+
+## Round 17b (2026-12-30, Gabriel loop audit)
+- Tap gate: keyboard/SR activation (detail 0) bypasses the 1 s
+  suppress window — a cancelled pointer press no longer swallows an
+  SR click landing right after it. Pointer timeout/slide-off/cancel
+  rules and stable labels unchanged.
+- Focus: HudButton pointer-click focus checks `<main>` inert (canvas
+  alone reads non-inert inside an inert main, dropping focus to
+  body); BODY-loss rescue now also runs while deploying when main is
+  not inert, so a self-disabling Deploy button cannot strand focus
+  for the whole kit wait. Hidden-tab deploy hold + cancel tap/Esc
+  from round 17 kept. creamy-v17b (ridge hash unchanged).

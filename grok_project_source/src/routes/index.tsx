@@ -146,7 +146,11 @@ function Home() {
   // Tab order restart from the top. Hand it to the canvas instead.
   // Brief mode is excluded: the title/loading dialogs own focus there.
   useEffect(() => {
-    if (hud.mode === "brief" || overlayOpen || hud.deploying) return;
+    // Round 17b: deploying no longer excluded — the main-inert check
+    // below keeps this from fighting the loading dialog, and when the
+    // HUD (not the dialog) owns deploy, a self-disabling Deploy button
+    // must not strand focus on <body> for the whole kit wait.
+    if (hud.mode === "brief" || overlayOpen) return;
     if (!document.activeElement || document.activeElement === document.body) {
       const canvas = document.querySelector("canvas");
       // Round 14: during loading the whole <main> is inert; focusing
@@ -441,7 +445,10 @@ function HudButton({
     // Keyboard activation (detail 0) keeps focus where the player put it.
     if (e.detail > 0) {
       const canvas = document.querySelector("canvas");
-      if (canvas && !canvas.inert) {
+      const main = document.querySelector("main");
+      // Round 17b: canvas.inert is false when <main> carries inert;
+      // focusing inside an inert main drops focus to <body>.
+      if (canvas && !canvas.inert && !main?.inert) {
         e.currentTarget.blur();
         canvas.focus({ preventScroll: true });
       }
@@ -514,7 +521,10 @@ function useTapGate(onClick?: MouseEventHandler<HTMLButtonElement>) {
       }
     },
     onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
-      if (suppressAt.current && performance.now() - suppressAt.current < 1000) {
+      // Round 17b: keyboard/SR activation (detail 0) always passes —
+      // a cancelled pointer press must not swallow an SR click that
+      // lands inside the 1 s suppress window.
+      if (e.detail > 0 && suppressAt.current && performance.now() - suppressAt.current < 1000) {
         suppressAt.current = 0;
         e.preventDefault();
         return;
