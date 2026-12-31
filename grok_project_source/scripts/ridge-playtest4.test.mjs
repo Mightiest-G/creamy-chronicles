@@ -114,7 +114,7 @@ test("Enter confirms the tile: pointer focus returns to the canvas", () => {
 });
 
 test("announcements are immediate, batched only within the moment", () => {
-  assert.match(ridge, /this\.announce=this\._announceBatch\.join\(` `\)/);
+  assert.match(ridge, /let joined=this\._announceBatch\.join\(` `\)/); // round 15
   assert.doesNotMatch(ridge, /_announceQ\.shift/);
   assert.doesNotMatch(ridge, /\},1600\)\}emit/);
 });

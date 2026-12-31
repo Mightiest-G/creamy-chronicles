@@ -1,7 +1,7 @@
 // Thirteenth playtest fixes (Gabriel loop, 2026-12-30): Esc handling
 // (deploy cancel, no pause behind title/loading/ended), deploy stall
 // abort, pause suspends/resumes audio, Music/Sound aria-pressed sync.
-// Maya head versioned URLs kept. creamy-v14.
+// Maya head versioned URLs kept. creamy-v15.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,9 +14,9 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v14", () => {
+test("SW/load hash matches ridge.js, creamy-v15", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v14-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v15-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261229-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261229-${h}`));
 });
@@ -37,7 +37,7 @@ test("deploy flow: ended guard, 30s stall abort to camp, hidden tab holds timer"
 
 test("pause: guarded, suspends music/ambience, resume restarts, announced", () => {
   assert.match(ridge, /togglePause\(\)\{if\(this\.dead\|\|this\.mode===`brief`\|\|this\.ended!==`none`\|\|this\._deploying/);
-  assert.match(ridge, /this\.paused=!0,this\.pauseAt=performance\.now\(\);if\(this\._au\)\{this\._au\.bgm\.pause\(\);this\._au\.amb\.pause\(\)\}/);
+  assert.match(ridge, /this\.paused=!0,this\.pauseAt=performance\.now\(\);if\(this\._au\)\{this\._au\.bgm\.pause\(\);this\._au\.amb\.pause\(\);for\(let a of this\._au\.active/); // round 15 SFX too
   assert.match(ridge, /Paused\. Press Esc or Resume to continue\./);
   assert.match(ridge, /if\(this\.musicOn&&!this\.paused&&this\._au&&this\._au\.track\)/);
 });

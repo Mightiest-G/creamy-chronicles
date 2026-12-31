@@ -26,7 +26,7 @@ test("kit toggle label flips only after a kit is actually worn", () => {
 test("mobile instructions speak touch, not only keyboard", () => {
   // HUD help line swaps by pointer type.
   assert.match(index, /\[@media\(pointer:coarse\)\]:inline">Touch: tap a green tile to move, a red tile to fire/);
-  assert.match(index, /\[@media\(pointer:coarse\)\]:hidden">Keys: T talk/);
+  assert.match(index, /Keys in camp: T talk/); // round 15 mode-specific help
   assert.match(index, /Tap a tile to move or fire, drag to orbit, pinch to zoom/);
   // Title screen and in-game prompts name tap alongside keys/click.
   assert.match(ridge, /Touch: tap a tile to move or fire, tap the buttons to act, drag to orbit, pinch to zoom\. Keyboard: T talk/);

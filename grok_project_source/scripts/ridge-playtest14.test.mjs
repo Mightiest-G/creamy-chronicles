@@ -2,7 +2,7 @@
 // while deploying, hidden-deploy false pause, audio inert behind
 // modal, stable toggle labels, music never restarts paused/hidden,
 // touch cancel, loading focus trap, decoder retry + parse bound,
-// loyalty unlock note. Maya versioned URLs kept. creamy-v14.
+// loyalty unlock note. Maya versioned URLs kept. creamy-v15.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -15,9 +15,9 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v14", () => {
+test("SW/load hash matches ridge.js, creamy-v15", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v14-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v15-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261229-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261229-${h}`));
 });
@@ -58,7 +58,7 @@ test("touch cancel: pointerId tap, pointercancel clears, pinch cancels", () => {
   assert.match(ridge, /addEventListener\(`pointercancel`,this\.onCancel\)/);
   assert.match(ridge, /removeEventListener\(`pointercancel`,this\.onCancel\)/);
   assert.match(ridge, /onCancel=e=>\{if\(this\.down&&e\.pointerId===this\.down\.id\)this\.down=null\}/);
-  assert.match(ridge, /if\(this\.down\)\{this\.down=null;return\}this\.down=\{x:e\.clientX,y:e\.clientY,id:e\.pointerId\}/);
+  assert.match(ridge, /if\(this\.down\)\{this\.down=null;return\}this\.down=\{x:e\.clientX,y:e\.clientY,id:e\.pointerId,at:performance\.now\(\)\}/); // round 15 tap timeout
   assert.match(ridge, /onUp=e=>\{if\(!this\.down\|\|e\.pointerId!==this\.down\.id\)return;/);
 });
 

@@ -28,13 +28,13 @@
    URLs) instead of being deleted and re-downloaded every release,
    and the newest old runtime is kept one generation so pre-versioning
    audio entries can migrate instead of re-downloading. */
-const VERSION = "creamy-v14-9ee9c6a1";
+const VERSION = "creamy-v15-5d6ce8ce";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = "creamy-runtime-v1";
 const AUDIO_VERSION = "20261229";
 const PRECACHE = [
   "/",
-  "/game/ridge.js?v=20261229-9ee9c6a1",
+  "/game/ridge.js?v=20261229-5d6ce8ce",
   "/game/meshopt_decoder.module.js",
   "/favicon.svg",
   "/__grok/manifest.webmanifest",
@@ -119,8 +119,18 @@ async function precacheShell(cache) {
     }
     if (!jsRes.ok) throw new Error(`precache chunk scan ${url}: ${jsRes.status}`);
     const js = await jsRes.text();
-    for (const m of js.matchAll(/assets\/[\w.-]+\.(?:js|css)/g)) {
-      const chunk = `/${m[0]}`;
+    // Round 15: only quoted asset references are real chunks; a bare
+    // assets/... string in code or copy used to 404 and fail every
+    // install closed forever.
+    for (const m of js.matchAll(/["'`](?:\.?\/|\/)assets\/([\w.-]+\.(?:js|css))["'`]/g)) {
+      const chunk = `/assets/${m[1]}`;
+      if (!urls.has(chunk)) chunks.add(chunk);
+    }
+    // Route chunks load via import(`./routes-<hash>.js`) relative to
+    // /assets/; follow those too so offline boot does not depend on
+    // the HTML modulepreload list alone.
+    for (const m of js.matchAll(/import\(\s*["'`](?:\.\/)?([\w.-]+\.js)["'`]\s*\)/g)) {
+      const chunk = `/assets/${m[1]}`;
       if (!urls.has(chunk)) chunks.add(chunk);
     }
   }
@@ -311,7 +321,9 @@ async function rangeFromCache(request, cacheName) {
 async function networkFirst(request, fallbackUrl) {
   const cache = await caches.open(SHELL);
   try {
-    const res = await fetch(request);
+    // Round 15: a hanging navigation (captive portal, dead radio) never
+    // reached the offline fallback; bound it like precache fetches.
+    const res = await fetch(request, { signal: timeoutSignal() });
     if (res.ok) cache.put(fallbackUrl || request, res.clone()).catch(() => {});
     return res;
   } catch (err) {

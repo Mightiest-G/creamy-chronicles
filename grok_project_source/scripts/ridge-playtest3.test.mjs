@@ -81,6 +81,6 @@ test("status messages queue; announcements are immediate (fourth playtest)", () 
   assert.match(ridge, /this\._statusQ\.push\(v\)/);
   // The 1.6s-per-message announce queue lagged stale; notes now announce
   // immediately, batching only same-moment lines.
-  assert.match(ridge, /this\.announce=this\._announceBatch\.join/);
+  assert.match(ridge, /let joined=this\._announceBatch\.join/); // round 15 re-announce flip
   assert.doesNotMatch(ridge, /this\._announceQ\.push\(e\)/);
 });

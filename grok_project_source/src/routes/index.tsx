@@ -261,7 +261,7 @@ function Home() {
                   <MessageSquare className="size-4" aria-hidden />
                   Talk
                 </HudButton>
-                <HudButton tone="accent" disabled={!hud.canHub} aria-label={`Field kit. Field kit on ${hud.campKitCount} of 3.`} aria-pressed={hud.campKitCount === 3 ? true : hud.campKitCount > 0 ? "mixed" : false} onClick={() => gameRef.current?.swapKit()}>
+                <HudButton tone="accent" disabled={!hud.canHub} aria-label={hud.campKitTarget === "intact" ? `Field kit on ${hud.campKitCount} of 3. Press to swap back to camp clothes.` : `Field kit on ${hud.campKitCount} of 3, camp clothes on ${3 - hud.campKitCount} of 3. Press to put the field kit on.`} aria-pressed={hud.campKitCount === 3 ? true : hud.campKitCount > 0 ? "mixed" : false} onClick={() => gameRef.current?.swapKit()}>
                   {`Field kit (${hud.campKitCount}/3)`}
                 </HudButton>
                 <HudButton tone="accent" disabled={!hud.canHub} aria-label="Deploy to Forest Ridge" onClick={() => gameRef.current?.deploy()}>
@@ -305,8 +305,8 @@ function Home() {
               </div>
             )}
             <p className="mt-2 text-xs text-muted">
-              <span className="hidden [@media(pointer:coarse)]:inline">Touch: tap a green tile to move, a red tile to fire · drag to orbit · pinch to zoom · tap the buttons above to talk, swap kit, deploy, ambush, hold, or camp</span>
-              <span className="[@media(pointer:coarse)]:hidden">Keys: T talk · K kit · G deploy · arrows/WASD tile · Enter confirm · B ambush · H hold · C camp · R reset · Esc pause</span>
+              <span className="hidden [@media(pointer:coarse)]:inline">Touch: tap a green tile to move, a red tile to fire · drag to orbit · pinch to zoom · tap the buttons to talk, swap kit, deploy, ambush, hold, reset, camp, or pause</span>
+              <span className="[@media(pointer:coarse)]:hidden">{hud.mode === "hub" ? "Keys in camp: T talk · K kit · G deploy · Esc pause" : "Keys in battle: arrows/WASD tile · Enter confirm · B ambush · H hold · C camp · R reset · Esc pause"}</span>
             </p>
             {hud.log.length > 0 && (
               <div

@@ -297,3 +297,25 @@ keys with older exports.
   kit/Deploy retry keeps working; ridge-clear loyalty crossing to 2
   announces the cover-partner unlock. Maya head versioned URLs
   (`maya*.glb?v=20261229`) kept. creamy-v14.
+
+## Fifteenth playtest fix (2026-12-30)
+
+- Right/middle click no longer taps a tile (button guard on down/up;
+  touch exempt), a press held over 800 ms is not a tap, and the canvas
+  context menu clears any pending tap so the next tap is not swallowed.
+- Ctrl/Cmd/Alt chords no longer fire game keys (Ctrl+T talk, Ctrl+R
+  reset behind the browser shortcut).
+- Kit button label names direction and next action (field kit on n/3,
+  press to swap back to camp clothes / press to put the field kit on);
+  help line is mode-specific (camp vs battle keys) and the touch line
+  includes reset/pause.
+- Save validator rejects a present-but-wrong version (`v !== 1`);
+  audio prefs must be real booleans. Loyalty clamp 0–9999 kept.
+- SW: navigation fetch is time-bounded so the offline fallback is
+  reachable; chunk scan follows only quoted `/assets/…` references and
+  `import("./routes-…js")`, so a bare `assets/…` string cannot 404 and
+  fail every install closed. Fail-closed precache kept. creamy-v15.
+- Pause suspends active SFX too (resume restarts unfinished ones);
+  identical consecutive announcements toggle a zero-width suffix so
+  screen readers re-announce them. Esc during deploy, hidden-tab
+  no-false-pause and Maya versioned URLs (`maya*.glb?v=20261229`) kept.
