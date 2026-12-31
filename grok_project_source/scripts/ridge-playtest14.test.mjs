@@ -2,7 +2,7 @@
 // while deploying, hidden-deploy false pause, audio inert behind
 // modal, stable toggle labels, music never restarts paused/hidden,
 // touch cancel, loading focus trap, decoder retry + parse bound,
-// loyalty unlock note. Maya versioned URLs kept. creamy-v16.
+// loyalty unlock note. Maya versioned URLs kept. creamy-v17.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -15,16 +15,16 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v16", () => {
+test("SW/load hash matches ridge.js, creamy-v17", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v16-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v17-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
 });
 
-test("Esc ignored while deploying; Pause disabled; no false hidden pause", () => {
-  assert.match(ridge, /Still loading combat kits — Esc is ignored until deploy finishes\./);
-  assert.doesNotMatch(ridge, /if\(this\._deploying\)\{e\.preventDefault\(\),this\.cancelDeploy/);
+test("Esc cancels deploy round 17; Pause disabled; no false hidden pause", () => {
+  assert.match(ridge, /cancelDeploy\(\);return\} \/\/ round 17: Esc\/tap cancels deploy/); // round 17 supersedes Esc-ignored
+  assert.match(ridge, /if\(this\._deploying\)\{e\.preventDefault\(\),this\.cancelDeploy/);
   assert.match(ridge, /togglePause\(\)\{if\(this\.dead\|\|this\.mode===`brief`\|\|this\.ended!==`none`\|\|this\._deploying/);
   assert.match(index, /disabled=\{hud\.deploying\}/);
   assert.match(ridge, /deploying:!!this\._deploying/);

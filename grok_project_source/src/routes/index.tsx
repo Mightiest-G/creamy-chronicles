@@ -54,6 +54,7 @@ type Game = {
   camp: () => void;
   togglePause: () => void;
   swapKit: () => void;
+  cancelDeploy: () => void;
 };
 
 function Home() {
@@ -168,6 +169,13 @@ function Home() {
   const loyaltyShown = Math.max(0, Math.min(9999, Math.floor(hud.loyalty) || 0));
 
   return (
+    <>
+      {/* Round 17 SR fallback: the live region lives OUTSIDE <main>,
+          which goes inert under the title/loading/deploy dialogs —
+          inside, screen readers heard nothing while kits loaded. */}
+      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
+        {hud.announce}
+      </p>
     <main className="relative h-dvh w-full overflow-hidden bg-bg text-fg">
       <canvas
         ref={canvasRef}
@@ -177,9 +185,6 @@ function Home() {
         aria-label="Creamy Chronicles tactics board at Forest Ridge. Tap a tile to move or fire, drag to orbit, pinch to zoom, and use the on-screen buttons to act. Arrow keys or W A S D choose a tile, Enter confirms, B sets an ambush, H holds, C returns to camp, R resets, Escape pauses. In camp, T talks, K swaps camp clothes and field kit, G deploys."
         className="absolute inset-0 h-full w-full touch-none"
       />
-      <p className="sr-only" role="status" aria-live="polite" aria-atomic="true">
-        {hud.announce}
-      </p>
       {/* Bottom padding reserves the fixed audio row (44px + gap) so it never overlaps the HUD panel. */}
       <div inert={overlayOpen} style={{ paddingTop: "max(0.75rem, env(safe-area-inset-top))", paddingRight: "max(0.75rem, env(safe-area-inset-right))", paddingBottom: "calc(max(0.75rem, env(safe-area-inset-bottom)) + 3.5rem)", paddingLeft: "max(0.75rem, env(safe-area-inset-left))" }} className="pointer-events-none absolute inset-0 z-10 flex flex-col justify-between gap-3 [@media(orientation:landscape)_and_(max-height:560px)]:flex-row [@media(orientation:landscape)_and_(max-height:560px)]:items-start">
         <div className="flex w-full items-start justify-between gap-3 [@media(orientation:landscape)_and_(max-height:560px)]:max-w-[15rem] [@media(orientation:landscape)_and_(max-height:560px)]:flex-col">
@@ -195,7 +200,7 @@ function Home() {
                 aria-pressed={hud.paused}
                 disabled={hud.deploying}
                 {...pauseTap}
-                className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line bg-bg/70 text-fg hover:border-accent hover:text-accent"
+                className={`inline-flex size-11 shrink-0 items-center justify-center rounded-lg border text-fg hover:border-accent hover:text-accent ${hud.paused ? "border-accent bg-accent/25 shadow-[inset_0_0_0_2px_var(--color-accent)]" : "border-line bg-bg/70"}`}
               >
                 <Pause className="size-4" aria-hidden />
               </button>
@@ -272,6 +277,11 @@ function Home() {
                   <Shield className="size-4" aria-hidden />
                   Deploy
                 </HudButton>
+                {hud.deploying && (
+                  <HudButton aria-label="Cancel deploy and stay in camp" onClick={() => gameRef.current?.cancelDeploy()}>
+                    Cancel deploy
+                  </HudButton>
+                )}
               </div>
             ) : (
               <div className="mt-3 flex flex-wrap gap-2">
@@ -400,6 +410,7 @@ function Home() {
         </div>
       )}
     </main>
+    </>
   );
 }
 
@@ -410,10 +421,19 @@ function HudButton({
   onClick,
   ...rest
 }: ButtonHTMLAttributes<HTMLButtonElement> & { tone?: "ghost" | "accent" }) {
+  const pressed = rest["aria-pressed"];
   const look =
     tone === "accent"
       ? "border-accent bg-accent text-bg hover:opacity-90"
       : "border-line bg-bg/70 text-fg hover:border-accent hover:text-accent";
+  // Round 17 pressed styling: stable labels carry state in
+  // aria-pressed only, so sighted players need the pressed look too.
+  const pressedLook =
+    pressed === true
+      ? " shadow-[inset_0_0_0_2px_currentColor] brightness-125 underline underline-offset-4"
+      : pressed === "mixed"
+        ? " shadow-[inset_0_0_0_2px_currentColor] brightness-110"
+        : "";
   const tap = useTapGate((e) => {
     onClick?.(e);
     // A pointer click must not leave focus on the HUD button, or the
@@ -431,7 +451,7 @@ function HudButton({
     <button
       {...rest}
       {...tap}
-      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${look} ${className}`}
+      className={`inline-flex min-h-11 items-center justify-center gap-2 rounded-lg border px-3 py-2 text-sm font-medium disabled:cursor-not-allowed disabled:opacity-40 ${look}${pressedLook} ${className}`}
     >
       {children}
     </button>

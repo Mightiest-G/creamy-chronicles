@@ -15,16 +15,16 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v16", () => {
+test("SW/load hash matches ridge.js, creamy-v17", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v16-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v17-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
 });
 
 test("Pause width: button shrink-0 44px, title min-w-0, dialog bounded", () => {
   assert.match(index, /aria-label="Pause"/); // round 14 stable toggle label
-  assert.match(index, /inline-flex size-11 shrink-0 items-center justify-center rounded-lg border border-line/);
+  assert.match(index, /inline-flex size-11 shrink-0 items-center justify-center rounded-lg border text-fg/); // round 17 pressed styling
   assert.match(index, /<div className="min-w-0">\s*<p className="font-display text-xl leading-none text-accent">Creamy Chronicles<\/p>/);
   assert.match(index, /aria-label="Paused" className="max-h-\[calc\(100dvh-2rem\)\] w-\[min\(24rem,calc\(100vw-2rem\)\)\] overflow-auto/);
 });

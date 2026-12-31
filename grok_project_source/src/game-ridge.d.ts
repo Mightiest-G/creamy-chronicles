@@ -44,4 +44,5 @@ export type RidgeCtor = new (canvas: HTMLCanvasElement, onHud: (hud: RidgeHud) =
   camp(): void;
   togglePause(): void;
   swapKit(): void;
+  cancelDeploy(): void;
 };

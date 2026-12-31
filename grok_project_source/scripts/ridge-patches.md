@@ -360,3 +360,10 @@ keys with older exports.
   pressed double-state for screen readers.
 - Maya versioned URLs (`maya*.glb?v=20261229`) kept; sculpt/mouth/
   hair untouched. creamy-v16.
+
+## Round 17 (2026-12-30, Gabriel loop better routes)
+- Pressed styling sighted: HudButton aria-pressed ring/underline, Pause pressed fill, ridge Music/SFX sync visual state.
+- Deploy cancel wired: Esc during deploy + Cancel deploy (Esc) tap button on loading overlay (gate-tap rule, focus on show) + HUD Cancel deploy while deploying. Kits keep loading in camp.
+- SR fallback: HUD live region moved outside <main> (inert under title/loading/deploy); loading label role=status aria-live=polite.
+- Revive: clearEnd restores ally visibility, upright rotation, full HP bars, hides ally ring (reset/camp/beginBattle).
+- Decoder fallback: meshopt/wasm failure fails fast once with truthful stand-in note; no 3x retry stall per model. Maya versioned URLs kept. creamy-v17-3ed3e4b2.

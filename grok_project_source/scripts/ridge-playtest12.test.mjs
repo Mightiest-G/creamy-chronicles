@@ -1,6 +1,6 @@
 // Twelfth playtest fixes (Gabriel loop, 2026-12-29): kit stalled/failed
 // delivery recovery, first-load gating, focus BODY loss, ambush
-// wording; Maya head versioned URLs kept. creamy-v16.
+// wording; Maya head versioned URLs kept. creamy-v17.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,9 +13,9 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v16", () => {
+test("SW/load hash matches ridge.js, creamy-v17", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v16-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v17-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
 });
@@ -41,7 +41,7 @@ test("first-load gating: deploy cap needs heroDone, hub keys blocked while deplo
 
 test("focus BODY loss: loading dialog takes/hands focus, HUD body focus to canvas", () => {
   assert.match(ridge, /t\.tabIndex=-1/);
-  assert.match(ridge, /this\._bgInert\(!0\),this\.loadEl\.focus\?\.\(\{preventScroll:!0\}\)/);
+  assert.match(ridge, /this\._bgInert\(!0\),\(this\._deploying&&this\.loadCancelEl\?this\.loadCancelEl:this\.loadEl\)\.focus/); // round 17 cancel takes focus
   assert.match(ridge, /let hadFocus=this\.loadEl\.contains\(document\.activeElement\)/);
   assert.match(index, /Focus BODY loss \(round 12\)/);
   assert.match(index, /if \(hud\.mode === "brief" \|\| overlayOpen \|\| hud\.deploying\) return;/); // round 14

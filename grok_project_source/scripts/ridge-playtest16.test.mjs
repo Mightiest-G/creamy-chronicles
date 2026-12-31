@@ -1,7 +1,7 @@
 // Round 16 (Gabriel better routes, 2026-12-30): decoder bundled in
 // ridge.js, combat kits preload/stream before deploy, unified pointer
 // tap gate for tiles + buttons, stable visible labels with state in
-// aria only. Maya versioned URLs kept. creamy-v16.
+// aria only. Maya versioned URLs kept. creamy-v17.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, existsSync } from "node:fs";
@@ -14,9 +14,9 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v16", () => {
+test("SW/load hash matches ridge.js, creamy-v17", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v16-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v17-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
 });
@@ -48,7 +48,7 @@ test("deploy gates on intact 3/3 only, truthful n/3, camp fallback named", () =>
   assert.match(ridge, /if\(kind===`intact`&&this\._deploying\)\{this\.loadLabel=`Loading combat kits… \$\{n\}\/3`/);
   assert.match(ridge, /Deploying with field kit \$\{n\} of 3 — camp clothes stay on the rest until their kits arrive\./);
   assert.doesNotMatch(ridge, /Deploy stalled/);
-  assert.match(ridge, /Still loading combat kits — Esc is ignored until deploy finishes\./);
+  assert.match(ridge, /cancelDeploy\(\);return\} \/\/ round 17: Esc\/tap cancels deploy/); // round 17 supersedes Esc-ignored
 });
 
 test("pointer events unified: tiles and buttons share the 800ms tap rule", () => {

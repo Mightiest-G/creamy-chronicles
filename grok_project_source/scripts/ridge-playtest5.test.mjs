@@ -84,9 +84,9 @@ test("hidden tab pauses the chain; return resumes and announces", () => {
   assert.doesNotMatch(ridge, /onVis=\(\)=>\{document\.visibilityState===`visible`&&this\.ctx\?\.resume\(\)\}/);
 });
 
-test("one live region; overlays inert the background and trap focus", () => {
-  assert.equal(index.match(/aria-live/g).length, 1, "single live region in HUD");
-  assert.doesNotMatch(ridge, /aria-live/);
+test("live region outside inert main + loading status fallback; overlays trap focus", () => {
+  assert.equal(index.match(/aria-live/g).length, 1, "single HUD live region, outside main round 17");
+  assert.match(ridge, /aria-live.*polite/); // loading label fallback
   assert.match(index, /inert=\{overlayOpen\}/);
   assert.match(index, /aria-modal="true"/);
   assert.match(index, /document\.addEventListener\("keydown", trap, true\)/);
