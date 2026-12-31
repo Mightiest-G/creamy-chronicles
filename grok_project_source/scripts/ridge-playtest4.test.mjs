@@ -130,7 +130,7 @@ test("Start over a save asks first; tampered saves display what loads", () => {
 });
 
 test("kit button reports pressed state; talk loyalty clamps at 5", () => {
-  assert.match(index, /aria-pressed=\{hud\.campKitCount === 3 \? true : hud\.campKitCount > 0 \? "mixed" : false\}/); // round 9: count-based
+  assert.match(index, /aria-pressed=\{hud\.campKitCount === 4 \? true : hud\.campKitCount > 0 \? "mixed" : false\}/); // round 9: count-based
   assert.match(ridge, /gain=this\.loyalty>=5\?0:/);
   assert.match(ridge, /n<5&&\(this\.loyalty=Math\.min\(5,n\+gain\)\)/);
 });

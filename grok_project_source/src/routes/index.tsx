@@ -40,6 +40,8 @@ const INITIAL: Hud = {
   mayaMax: 80,
   biancaHp: 75,
   biancaMax: 75,
+  lunaHp: 70,
+  lunaMax: 70,
   cursor: null,
   announce: "",
 };
@@ -175,10 +177,12 @@ function Home() {
   const maxShown = safeMax(hud.maxHp, INITIAL.maxHp);
   const mayaMaxShown = safeMax(hud.mayaMax, INITIAL.mayaMax);
   const biancaMaxShown = safeMax(hud.biancaMax, INITIAL.biancaMax);
+  const lunaMaxShown = safeMax(hud.lunaMax, INITIAL.lunaMax);
   const clampHp = (hp: number, max: number) => Math.max(0, Math.min(max, Number.isFinite(hp) ? Math.floor(hp) : 0));
   const hpShown = clampHp(hud.hp, maxShown);
   const mayaShown = clampHp(hud.mayaHp, mayaMaxShown);
   const biancaShown = clampHp(hud.biancaHp, biancaMaxShown);
+  const lunaShown = clampHp(hud.lunaHp, lunaMaxShown);
   const pctShown = hud.pct !== null && Number.isFinite(hud.pct) ? Math.max(0, Math.min(100, Math.round(hud.pct))) : null;
   const loyaltyShown = Math.max(0, Math.min(9999, Math.floor(hud.loyalty) || 0));
 
@@ -260,6 +264,11 @@ function Home() {
               <span className="text-muted">/{biancaMaxShown}</span>
               {biancaShown <= 0 && <span className="text-danger"> · down</span>}
             </p>
+            <p className="mt-1 text-sm text-fg">
+              Pvt. Luna <strong className="text-accent">{lunaShown}</strong>
+              <span className="text-muted">/{lunaMaxShown}</span>
+              {lunaShown <= 0 && <span className="text-danger"> · down</span>}
+            </p>
             <p className="mt-2 text-sm text-fg">
               Loyalty <strong className="text-accent">{loyaltyShown}</strong>
               {hud.partner && <span className="text-ok"> · cover partner</span>}
@@ -267,7 +276,7 @@ function Home() {
             </p>
             <p className="hidden text-sm text-muted sm:block">
               {hud.mode === "hub"
-                ? "Valerie, Sgt. Maya, and Cpl. Bianca. Rifles ready."
+                ? "Valerie, Sgt. Maya, Cpl. Bianca, and Pvt. Luna. Rifles ready."
                 : hud.pendingAmbush
                   ? "Pick a tile for the ambush."
                   : "Green moves. Red shoots. Drag to orbit."}
@@ -284,7 +293,7 @@ function Home() {
                   <MessageSquare className="size-4" aria-hidden />
                   Talk
                 </HudButton>
-                <HudButton tone="accent" disabled={!hud.canHub} aria-label={hud.campKitTarget === "intact" ? `Field kit on ${hud.campKitCount} of 3. Press to swap back to camp clothes.` : `Field kit on ${hud.campKitCount} of 3, camp clothes on ${3 - hud.campKitCount} of 3. Press to put the field kit on.`} aria-pressed={hud.campKitCount === 3 ? true : hud.campKitCount > 0 ? "mixed" : false} onClick={() => gameRef.current?.swapKit()}>
+                <HudButton tone="accent" disabled={!hud.canHub} aria-label={hud.campKitTarget === "intact" ? `Field kit on ${hud.campKitCount} of 4. Press to swap back to camp clothes.` : `Field kit on ${hud.campKitCount} of 4, camp clothes on ${4 - hud.campKitCount} of 4. Press to put the field kit on.`} aria-pressed={hud.campKitCount === 4 ? true : hud.campKitCount > 0 ? "mixed" : false} onClick={() => gameRef.current?.swapKit()}>
                   Field kit
                 </HudButton>
                 <HudButton tone="accent" disabled={!hud.canHub} aria-label="Deploy to Forest Ridge" onClick={() => gameRef.current?.deploy()}>

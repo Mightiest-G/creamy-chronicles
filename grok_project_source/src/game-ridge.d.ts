@@ -30,6 +30,8 @@ export type RidgeHud = {
   mayaMax: number;
   biancaHp: number;
   biancaMax: number;
+  lunaHp: number;
+  lunaMax: number;
   cursor: { x: number; y: number } | null;
   announce: string;
 };

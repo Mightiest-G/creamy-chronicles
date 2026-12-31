@@ -433,3 +433,19 @@ keys with older exports.
   merged with Nitro's /assets immutable rule (build-verified).
 - Maya versioned URLs, bundled decoder, kits kept; ridge unchanged.
   creamy-v20-3ed3e4b2.
+
+## Round 21 (2026-12-31, Gabriel: put Luna in)
+- Pvt. Luna Rodriguez wired as fourth squad member (AI squad like
+  Maya/Bianca): hp70 move4 range2 dmg20 SMG, spawn flank (1,6),
+  acts after Bianca. Camp body models-v2/luna-underwear.glb,
+  field kits luna-intact/luna-damaged (built-in SMG, muzzle node
+  on field kits, prop fallback in camp), seatLuna IK aim/ready,
+  damaged kit at <=40%, drop/revive/camp-return, HUD Luna HP,
+  kit counts/messages 3 -> 4 everywhere. loadTotal 12 -> 15.
+- luna-nude.glb verified on R2 but NOT loaded: canon says nude is
+  adult-build-only and the live build has no adult gate.
+- CRITICAL fix: round-17 `// revive ... places them` comment had
+  no newline; it commented out clock/ensureBlood/beginFall/
+  beginBattle/poseBattle/enterCampVisual/highlights/paint/
+  handleTile header, so ridge.js did not parse at all. Converted
+  to /* */. creamy-v21-b827fff8.

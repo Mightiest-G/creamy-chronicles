@@ -14,11 +14,11 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v20", () => {
+test("SW/load hash matches ridge.js, creamy-v21", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v20-${h}"`));
-  assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
-  assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v21-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20261231-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20261231-${h}`));
 });
 
 test("decoder vendored inside ridge.js; no separate fetch or stall path", () => {
@@ -42,11 +42,11 @@ test("combat kits preload with camp models and stream intact-first", () => {
   assert.match(ridge, /this\._kitAt\[who\+`-`\+kind\]=Math\.round\(performance\.now\(\)/);
 });
 
-test("deploy gates on intact 3/3 only, truthful n/3, camp fallback named", () => {
-  assert.match(ridge, /if\(intactN\(\)===3\)\{this\.beginBattle\(\);return\}/);
-  assert.match(ridge, /let label=\(\)=>`Loading combat kits… \$\{intactN\(\)\}\/3`/);
-  assert.match(ridge, /if\(kind===`intact`&&this\._deploying\)\{this\.loadLabel=`Loading combat kits… \$\{n\}\/3`/);
-  assert.match(ridge, /Deploying with field kit \$\{n\} of 3 — camp clothes stay on the rest until their kits arrive\./);
+test("deploy gates on intact 4/4 only, truthful n/4, camp fallback named", () => {
+  assert.match(ridge, /if\(intactN\(\)===4\)\{this\.beginBattle\(\);return\}/);
+  assert.match(ridge, /let label=\(\)=>`Loading combat kits… \$\{intactN\(\)\}\/4`/);
+  assert.match(ridge, /if\(kind===`intact`&&this\._deploying\)\{this\.loadLabel=`Loading combat kits… \$\{n\}\/4`/);
+  assert.match(ridge, /Deploying with field kit \$\{n\} of 4 — camp clothes stay on the rest until their kits arrive\./);
   assert.doesNotMatch(ridge, /Deploy stalled/);
   assert.match(ridge, /cancelDeploy\(\);return\} \/\/ round 17: Esc\/tap cancels deploy/); // round 17 supersedes Esc-ignored
 });
@@ -83,8 +83,8 @@ test("stable visible labels; state in aria-pressed/aria-label only", () => {
   assert.match(index, /aria-label="Pause"\s+aria-pressed=\{hud\.paused\}/);
   assert.doesNotMatch(index, /hud\.paused \? <Play/);
   assert.match(index, />\s*Field kit\s*</);
-  assert.doesNotMatch(index, /Field kit \(\$\{hud\.campKitCount\}\/3\)/);
-  assert.match(index, /Field kit on \$\{hud\.campKitCount\} of 3\. Press to swap back to camp clothes\./);
+  assert.doesNotMatch(index, /Field kit \(\$\{hud\.campKitCount\}\/4\)/);
+  assert.match(index, /Field kit on \$\{hud\.campKitCount\} of 4\. Press to swap back to camp clothes\./);
   assert.match(index, /aria-label="Cover ambush"[\s\S]*?aria-pressed=\{hud\.pendingAmbush\}/);
   assert.match(index, /aria-label="Reset the ridge"\s+aria-pressed=\{hud\.resetQueued\}/);
   assert.doesNotMatch(index, /Cancel ambush|Reset queued" : "Reset|Camp queued" : "Camp/);

@@ -11,14 +11,14 @@ test("kit toggle label flips only after a kit is actually worn", () => {
   // the HUD label/aria-pressed read campKitShown, which only moves when
   // wearField actually put a kit on somebody. Seventh playtest: partial
   // wear is its own "partial" state — the label claims field kit only
-  // when all three wear it.
+  // when all four wear it.
   assert.match(ridge, /campKitShown=`underwear`;/);
-  assert.match(ridge, /this\.campKitShown=inKit===3\?`intact`:inKit===0\?`underwear`:`partial`;/); // round 9 actual count
+  assert.match(ridge, /this\.campKitShown=inKit===4\?`intact`:inKit===0\?`underwear`:`partial`;/); // round 9 actual count
   assert.match(ridge, /campKit:this\.campKitShown\?\?this\.campWear/);
   assert.doesNotMatch(ridge, /campKit:this\.campWear/);
   // A kit arriving after the request updates the shown state then, and re-emits.
-  assert.match(ridge, /this\.wearField\(who,`intact`\)&&\(this\.campKitShown=n===3\?`intact`:`partial`/); // round 16 arrival count
-  assert.match(ridge, /this\.campKitShown=worn===3\?`intact`:worn===0\?`underwear`:`partial`;this\.enterCampVisual\(\)/);
+  assert.match(ridge, /this\.wearField\(who,`intact`\)&&\(this\.campKitShown=n===4\?`intact`:`partial`/); // round 16 arrival count
+  assert.match(ridge, /this\.campKitShown=worn===4\?`intact`:worn===0\?`underwear`:`partial`;this\.enterCampVisual\(\)/);
   // Returning to camp resets the shown kit with the desired one.
   assert.match(ridge, /this\.campWear=`underwear`,this\.campKitShown=`underwear`,this\.campKitTarget=`underwear`,this\.mode=`hub`/);
 });

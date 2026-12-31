@@ -11,11 +11,11 @@ const ridge = read("../public/game/ridge.js");
 const index = read("../src/routes/index.tsx");
 const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
-test("SW/load hash matches ridge.js, creamy-v20", () => {
+test("SW/load hash matches ridge.js, creamy-v21", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v20-${h}"`));
-  assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
-  assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v21-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20261231-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20261231-${h}`));
 });
 test("pressed styling sighted + SR", () => {
   assert.match(index, /pressedLook/);
@@ -47,5 +47,5 @@ test("round 17b: SR tap bypass, main-inert focus, deploying rescue", () => {
   assert.match(index, /e\.detail > 0 && suppressAt\.current/);
   assert.match(index, /!canvas\.inert && !main\?\.inert/);
   assert.doesNotMatch(index, /overlayOpen \|\| hud\.deploying\) return/);
-  assert.match(sw, /creamy-v20-/);
+  assert.match(sw, /creamy-v21-/);
 });

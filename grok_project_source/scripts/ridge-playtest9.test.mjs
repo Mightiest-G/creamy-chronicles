@@ -13,22 +13,22 @@ const dts = read("../src/game-ridge.d.ts");
 const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 
-test("SW/load hash matches ridge.js, creamy-v17, model URLs kept", () => {
+test("SW/load hash matches ridge.js, creamy-v21, model URLs kept", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v20-${h}"`));
-  assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
-  assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v21-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20261231-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20261231-${h}`));
   assert.equal(ridge.match(/\.glb\?v=20261229/g).length, 4);
 });
 
-test("kit count is actual, label shows n/3 and cancel while pending", () => {
-  assert.match(ridge, /campKitCount:\[`valerie`,`maya`,`bianca`\]\.filter/);
-  assert.match(ridge, /this\.campKitShown=inKit===3\?`intact`:inKit===0\?`underwear`:`partial`/);
-  assert.match(ridge, /Field kit 0 of 3/);
+test("kit count is actual, label shows n/4 and cancel while pending", () => {
+  assert.match(ridge, /campKitCount:\[`valerie`,`maya`,`bianca`,`luna`\]\.filter/);
+  assert.match(ridge, /this\.campKitShown=inKit===4\?`intact`:inKit===0\?`underwear`:`partial`/);
+  assert.match(ridge, /Field kit 0 of 4/);
   assert.match(ridge, /Press again to cancel/);
-  assert.match(ridge, /Camp clothes on — field kit 0 of 3/);
-  assert.match(index, />\s*Field kit\s*</); // round 16 stable visible label, n/3 in aria-label
-  assert.match(index, /campKitCount === 3 \? true : hud\.campKitCount > 0 \? "mixed" : false/);
+  assert.match(ridge, /Camp clothes on — field kit 0 of 4/);
+  assert.match(index, />\s*Field kit\s*</); // round 16 stable visible label, n/4 in aria-label
+  assert.match(index, /campKitCount === 4 \? true : hud\.campKitCount > 0 \? "mixed" : false/);
   assert.match(dts, /campKitCount: number;/);
 });
 

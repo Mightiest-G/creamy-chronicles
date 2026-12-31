@@ -16,11 +16,11 @@ const load = read("../src/load-ridge.ts");
 const styles = read("../src/styles.css");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v20", () => {
+test("SW/load hash matches ridge.js, creamy-v21", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v20-${h}"`));
-  assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
-  assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v21-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20261231-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20261231-${h}`));
 });
 
 test("every model and audio URL is versioned; migration spares Maya", () => {
@@ -102,8 +102,8 @@ test("focus-visible ring everywhere; overlay clicks keep focus", () => {
 });
 
 test("lows: kit SR note, log, HUD clamps, tamper guards, progressbar", () => {
-  assert.match(ridge, /of 3\.`\),this\.note\(this\.status\),this\.enterCampVisual/);
-  assert.match(index, /Field kit on \$\{hud\.campKitCount\} of 3\. Press to swap back/); // round 15 direction label
+  assert.match(ridge, /of 4\.`\),this\.note\(this\.status\),this\.enterCampVisual/);
+  assert.match(index, /Field kit on \$\{hud\.campKitCount\} of 4\. Press to swap back/); // round 15 direction label
   assert.match(index, /Battle log, newest first" tabIndex=\{0\}/);
   assert.match(index, /const clampHp = /);
   assert.match(index, /aria-atomic="true"/);

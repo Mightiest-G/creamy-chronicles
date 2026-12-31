@@ -46,10 +46,10 @@ test("audio toggles are truthful: no hidden play, fade cannot strand volume", ()
 });
 
 test("kit partial arrival is a partial state, not a full field-kit claim", () => {
-  assert.match(ridge, /campKitShown=inKit===3\?`intact`:inKit===0\?`underwear`:`partial`/); // round 9
-  assert.match(ridge, /field kit on \$\{n\} of 3\./); // round 16 arrival count
+  assert.match(ridge, /campKitShown=inKit===4\?`intact`:inKit===0\?`underwear`:`partial`/); // round 9
+  assert.match(ridge, /field kit on \$\{n\} of 4\./); // round 16 arrival count
   assert.match(index, /campKitCount > 0 \? "mixed"/);
-  assert.match(index, />\s*Field kit\s*</); // round 16 stable visible label, n/3 in aria-label
+  assert.match(index, />\s*Field kit\s*</); // round 16 stable visible label, n/4 in aria-label
 });
 
 test("Start-over confirm disarms on timeout, blur, and choosing Load", () => {

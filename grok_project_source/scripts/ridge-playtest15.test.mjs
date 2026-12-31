@@ -14,11 +14,11 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v20", () => {
+test("SW/load hash matches ridge.js, creamy-v21", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v20-${h}"`));
-  assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
-  assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v21-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20261231-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20261231-${h}`));
 });
 
 test("right/middle click never taps; held press times out; menu clears tap", () => {
@@ -34,8 +34,8 @@ test("modifier chords do not fire game keys; Esc deploy guard kept", () => {
 });
 
 test("kit label names direction and next action", () => {
-  assert.match(index, /campKitTarget === "intact" \? `Field kit on \$\{hud\.campKitCount\} of 3\. Press to swap back to camp clothes\.`/);
-  assert.match(index, /camp clothes on \$\{3 - hud\.campKitCount\} of 3\. Press to put the field kit on\./);
+  assert.match(index, /campKitTarget === "intact" \? `Field kit on \$\{hud\.campKitCount\} of 4\. Press to swap back to camp clothes\.`/);
+  assert.match(index, /camp clothes on \$\{4 - hud\.campKitCount\} of 4\. Press to put the field kit on\./);
 });
 
 test("help is mode-specific and touch line covers reset/pause", () => {

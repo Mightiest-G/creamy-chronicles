@@ -13,11 +13,11 @@ const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v20", () => {
+test("SW/load hash matches ridge.js, creamy-v21", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v20-${h}"`));
-  assert.ok(sw.includes(`/game/ridge.js?v=20261230-${h}`));
-  assert.ok(load.includes(`/game/ridge.js?v=20261230-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v21-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20261231-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20261231-${h}`));
 });
 
 test("kit delivery recovery: only missing kits, re-entry guard, retry triggers", () => {
@@ -28,12 +28,12 @@ test("kit delivery recovery: only missing kits, re-entry guard, retry triggers",
   // swapKit and deploy both re-try a failed delivery
   assert.match(ridge, /retrying=next===`intact`&&missing&&this\.fieldKitsDone&&!this\._kitsLoading;if\(retrying\)this\.loadFieldKits\(\)/);
   assert.match(ridge, /the missing kits did not arrive, so delivery is being tried again/);
-  assert.match(ridge, /if\(intactN\(\)<3&&this\.fieldKitsDone&&!this\._kitsLoading\)this\.loadFieldKits\(\)/); // round 16 combat-kit gate
+  assert.match(ridge, /if\(intactN\(\)<4&&this\.fieldKitsDone&&!this\._kitsLoading\)this\.loadFieldKits\(\)/); // round 16 combat-kit gate
 });
 
 test("first-load gating: deploy cap needs heroDone, hub keys blocked while deploying", () => {
   assert.match(ridge, /cap=this\.heroDone\?12e3:30e3/); // round 16: 12s once camp settled, 30s ceiling
-  assert.match(ridge, /if\(n<3&&this\._kitsLoading&&waited<=cap\)/);
+  assert.match(ridge, /if\(n<4&&this\._kitsLoading&&waited<=cap\)/);
   assert.match(ridge, /talk\(\)\{if\(this\.paused\|\|this\.mode!==`hub`\|\|this\.busy\|\|this\._deploying\)return;/);
   assert.match(ridge, /swapKit\(\)\{if\(this\.mode!==`hub`\|\|this\.paused\|\|this\.busy\|\|this\._deploying\)return;/);
   assert.match(ridge, /if\(this\.mode===`hub`\)\{if\(this\._deploying\)return;/);
@@ -59,7 +59,7 @@ test("ambush wording: re-press cancels, acted wording truthful, button label fol
 test("Maya head versioned URLs kept, migration still excludes Maya", () => {
   // camp + field kits all load versioned; Maya is in both job lists
   assert.match(ridge, /\[`maya`,`Sgt\. Maya`/);
-  assert.match(ridge, /\[`maya`,`intact`\],\[`bianca`,`intact`\],\[`valerie`,`damaged`\],\[`maya`,`damaged`\]/);
+  assert.match(ridge, /\[`maya`,`intact`\],\[`bianca`,`intact`\],\[`luna`,`intact`\],\[`valerie`,`damaged`\],\[`maya`,`damaged`\],\[`bianca`,`damaged`\],\[`luna`,`damaged`\]/);
   assert.ok((ridge.match(/\.glb\?v=20261229/g) || []).length >= 3);
   assert.match(ridge, /!e\.includes\(`maya`\)/);
   assert.match(patches, /Twelfth playtest fix/);
