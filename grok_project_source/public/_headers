@@ -1,0 +1,4 @@
+/sw.js
+  cache-control: no-cache
+/game/ridge.js
+  cache-control: public, max-age=86400

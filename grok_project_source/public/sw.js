@@ -29,7 +29,7 @@
    URLs) instead of being deleted and re-downloaded every release,
    and the newest old runtime is kept one generation so pre-versioning
    audio entries can migrate instead of re-downloading. */
-const VERSION = "creamy-v19-3ed3e4b2";
+const VERSION = "creamy-v20-3ed3e4b2";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = "creamy-runtime-v1";
 const AUDIO_VERSION = "20261229";
@@ -76,17 +76,17 @@ function timeoutSignal(ms = FETCH_TIMEOUT_MS) {
 /* Fetch with a stall deadline: abort only if no chunk arrives for
    RUNTIME_STALL_MS. Returns {res, buf} with the body fully read, or
    {res, buf:null} for opaque/no-body responses the caller streams. */
-async function fetchStallGuard(input) {
+async function fetchStallGuard(input, init) {
   const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
   let timer = 0;
   const arm = () => {
     if (typeof setTimeout === "undefined") return;
-    clearTimeout(timer);
+    if (typeof clearTimeout !== "undefined") clearTimeout(timer);
     timer = setTimeout(() => ctrl && ctrl.abort(), RUNTIME_STALL_MS);
   };
   try {
     arm();
-    const res = await fetch(input, ctrl ? { signal: ctrl.signal } : undefined);
+    const res = await fetch(input, { ...(init || {}), ...(ctrl ? { signal: ctrl.signal } : {}) });
     if (!res.body || res.type === "opaque") { if (typeof clearTimeout !== "undefined") clearTimeout(timer); return { res, buf: null }; }
     const reader = res.body.getReader();
     const chunks = [];
@@ -123,12 +123,20 @@ function responseFrom(res, buf) {
 }
 
 async function fetchRetry(url, init = {}) {
+  // Round 20 precache stall: the 10 s total-download deadline aborted
+  // a slow-but-progressing ridge/chunk, the retry hit the same wall,
+  // and install failed closed forever on slow links (same flaw round
+  // 19 fixed for audio). Stall deadline instead: no bytes for
+  // RUNTIME_STALL_MS is dead; a progressing download may take as
+  // long as it needs. Returns a buffered Response callers can
+  // clone/text/put exactly like a fetch response.
   let lastErr;
   for (let attempt = 1; attempt <= 2; attempt++) {
     try {
-      const res = await fetch(url, { ...init, signal: timeoutSignal() });
-      if (res.ok || res.status < 500 || attempt === 2) return res;
-      lastErr = new Error(`precache ${url}: ${res.status}`);
+      const { res, buf } = await fetchStallGuard(url, init);
+      const out = responseFrom(res, buf);
+      if (out.ok || out.status < 500 || attempt === 2) return out;
+      lastErr = new Error(`precache ${url}: ${out.status}`);
     } catch (err) {
       lastErr =
         err && (err.name === "AbortError" || err.name === "TimeoutError")
@@ -190,8 +198,8 @@ async function precacheShell(cache) {
   // until the frontier empties (bounded at 4 levels) — a third-level
   // chunk was still missed.
   const known = new Set(urls);
-  let frontier = [...urls].filter((u) => u.endsWith(".js"));
-  for (let level = 0; level < 4 && frontier.length; level++) {
+  let frontier = [...urls].filter((u) => u.endsWith(".js") || u.endsWith(".css"));
+  for (let level = 0; level < 8 && frontier.length; level++) {
     const chunks = new Set();
     for (const url of frontier) {
       const jsRes = await cache.match(url);
@@ -200,7 +208,11 @@ async function precacheShell(cache) {
       // Round 15: only quoted asset references are real chunks; a bare
       // assets/... string in code or copy used to 404 and fail every
       // install closed forever.
-      for (const m of js.matchAll(/["'`](?:\.?\/|\/)assets\/([\w.-]+\.(?:js|css|wasm|woff2|woff|json|png|svg))["'`]/g)) {
+      for (const m of js.matchAll(/["'`](?:\.?\/|\/)assets\/([\w.-]+\.(?:js|css|wasm|woff2|woff|json|png|svg|jpg|jpeg|webp|gif|avif))["'`]/g)) {
+        const chunk = `/assets/${m[1]}`;
+        if (!known.has(chunk)) chunks.add(chunk);
+      }
+      for (const m of js.matchAll(/url\(\s*["']?(?:\.?\/|\/)assets\/([\w.-]+\.(?:woff2|woff|png|svg|jpg|jpeg|webp|gif|avif))["']?\s*\)/g)) {
         const chunk = `/assets/${m[1]}`;
         if (!known.has(chunk)) chunks.add(chunk);
       }
@@ -214,8 +226,15 @@ async function precacheShell(cache) {
     }
     await Promise.all([...chunks].map((url) => precacheOne(cache, url)));
     for (const c of chunks) known.add(c);
-    frontier = [...chunks].filter((u) => u.endsWith(".js"));
+    // Round 20: CSS url(...) references (fonts/images) were never
+    // followed — frontier was JS-only, so a stylesheet-only asset
+    // missed the offline shell. Scan CSS copies too.
+    frontier = [...chunks].filter((u) => u.endsWith(".js") || u.endsWith(".css"));
   }
+  // Round 20: hitting the level cap with frontier left used to
+  // activate an incomplete shell and prune the good predecessor.
+  // Fail closed instead; the old worker keeps serving.
+  if (frontier.length) throw new Error("precache: chunk frontier exceeds scan depth");
 }
 
 self.addEventListener("install", (event) => {
@@ -258,8 +277,12 @@ async function pruneRuntime() {
         // exempted current audio and the cache grew past the cap
         // forever). Cap holds the full soundtrack, so current
         // eviction only bites on true overflow.
-        const stale = keys.filter((req) => !(typeof req === "string" ? req : req.url).includes(`?v=${AUDIO_VERSION}`));
-        const current = keys.filter((req) => (typeof req === "string" ? req : req.url).includes(`?v=${AUDIO_VERSION}`));
+        // Round 20: unversioned entries (Google Fonts css/woff2) were
+        // classed stale and evicted first on every prune, so offline
+        // fonts churned forever. Stale = versioned with an old ?v=.
+        const urlOf = (req) => (typeof req === "string" ? req : req.url);
+        const stale = keys.filter((req) => /[?&]v=/.test(urlOf(req)) && !urlOf(req).includes(`v=${AUDIO_VERSION}`));
+        const current = keys.filter((req) => !stale.includes(req));
         for (const req of [...stale, ...current]) {
           if (excess <= 0) break;
           if (await cache.delete(req)) excess--;
@@ -408,7 +431,9 @@ async function rangeFromCache(request, cacheName) {
     }
     if (!res.ok) return responseFrom(res, buf);
     full = responseFrom(res, buf);
-    cache
+    // Round 20: &retry= cache-busters stored via the range path
+    // polluted the runtime cap (cacheFirst already excluded them).
+    if (!/[?&]retry=/.test(request.url)) cache
       .put(request.url, full.clone())
       .then(() => (cacheName === RUNTIME ? pruneRuntime() : undefined))
       .catch(() => {});
@@ -463,8 +488,14 @@ async function networkFirst(request, fallbackUrl) {
     }
     // Only cache real HTML documents as the shell — a redirect to a
     // login/portal page must not overwrite "/" with non-game HTML.
-    if (res.ok && (res.headers.get("Content-Type") || "").includes("text/html")) {
-      cache.put(fallbackUrl || request, res.clone()).catch(() => {});
+    // Round 20: any HTML navigation (/?install=1, a redirect landing
+    // page) overwrote the "/" shell. Only the root document itself,
+    // unredirected, may become the cached shell.
+    const reqUrl = new URL(request.url);
+    const isRootDoc =
+      fallbackUrl === "/" && reqUrl.pathname === "/" && !reqUrl.search && !res.redirected;
+    if (res.ok && isRootDoc && (res.headers.get("Content-Type") || "").includes("text/html")) {
+      cache.put("/", res.clone()).catch(() => {});
     }
     return res;
   } catch (err) {

@@ -417,3 +417,19 @@ keys with older exports.
   icons/manifest one short attempt instead of 2 x 10 s retry.
 - Maya versioned URLs, bundled decoder, kits preload/stream kept;
   ridge.js unchanged. creamy-v19-3ed3e4b2.
+
+## Round 20 (2026-12-31, Gabriel loop, three-part process)
+- Precache stall: critical precache uses the stall deadline (no bytes
+  12 s = dead) instead of the 10 s total-download deadline that
+  failed install closed forever on slow links. CSS url() frontier
+  followed, wider asset extensions, depth cap 8 and hitting it with
+  frontier left fails closed instead of activating an incomplete
+  shell over the good predecessor.
+- Nav: only the unredirected root document may become the cached
+  "/" shell (/?install=1 / redirect landing HTML overwrote it).
+- Prune: unversioned entries (Google Fonts) no longer classed stale
+  and evicted first; range-path &retry= variants not stored.
+- Dist: public/_headers adds /sw.js no-cache + ridge max-age,
+  merged with Nitro's /assets immutable rule (build-verified).
+- Maya versioned URLs, bundled decoder, kits kept; ridge unchanged.
+  creamy-v20-3ed3e4b2.
