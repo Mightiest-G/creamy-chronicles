@@ -396,3 +396,24 @@ keys with older exports.
   invalid progressbar). Maya versioned URLs, bundled decoder, stable
   labels/aria-pressed, kit preload/stream truthful labels kept.
   creamy-v18-3ed3e4b2 (ridge hash unchanged).
+
+## Round 19 (2026-12-30, Gabriel loop, three-part process)
+- Nav: 5xx serves cached shell (deploy flip no longer shows error
+  page over a good shell); no-cache retry bounded 12 s (round 18
+  untimed retry hung dead networks forever); only HTML documents
+  cached as shell (portal/login redirect cannot overwrite "/").
+- Audio stall: runtime/range fetches use a 12 s stall deadline
+  (no bytes = dead) instead of a 30 s total-download deadline that
+  aborted slow-but-progressing BGM/SFX mid-file and 503'd the track.
+- Prune: cap 96 -> 160 (full ~115-file soundtrack + fonts) and now
+  binds — stale first, then oldest current-version (round 18 exempted
+  current audio, cache grew past cap forever); prune-on-put coalesced
+  (one keys() scan at a time + one rerun). Shell stores only canonical
+  query URLs (versioned ridge), other variants served not stored.
+- Precache: chunk scan reads the copies just precached (no cache:
+  reload refetch double-download / refetch-5xx failing a complete
+  shell), follows to frontier-empty bounded 4 levels, wider asset
+  extensions; failed install deletes its partial shell; optional
+  icons/manifest one short attempt instead of 2 x 10 s retry.
+- Maya versioned URLs, bundled decoder, kits preload/stream kept;
+  ridge.js unchanged. creamy-v19-3ed3e4b2.

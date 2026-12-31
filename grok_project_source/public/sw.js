@@ -29,7 +29,7 @@
    URLs) instead of being deleted and re-downloaded every release,
    and the newest old runtime is kept one generation so pre-versioning
    audio entries can migrate instead of re-downloading. */
-const VERSION = "creamy-v18-3ed3e4b2";
+const VERSION = "creamy-v19-3ed3e4b2";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = "creamy-runtime-v1";
 const AUDIO_VERSION = "20261229";
@@ -51,9 +51,16 @@ const CRITICAL = new Set(PRECACHE.filter((u) => !u.startsWith("/__grok/")));
 // and navigation were bounded (both 10 s) and a stalled runtime
 // fetch hung forever.
 const NAV_TIMEOUT_MS = 4000;
+const NAV_RETRY_TIMEOUT_MS = 12000;
 const FETCH_TIMEOUT_MS = 10000;
-const RUNTIME_TIMEOUT_MS = 30000;
-const RUNTIME_CAP = 96;
+// Round 19 audio stall: a total-download deadline aborted slow but
+// progressing BGM/SFX mid-file. Runtime fetches now use a stall
+// deadline instead — no bytes for this long means dead, however
+// long the whole file legitimately takes.
+const RUNTIME_STALL_MS = 12000;
+// Full soundtrack is ~115 files plus fonts; 96 could never hold it,
+// and current-version entries were exempt so the cap never bound.
+const RUNTIME_CAP = 160;
 
 function timeoutSignal(ms = FETCH_TIMEOUT_MS) {
   return typeof AbortSignal !== "undefined" && AbortSignal.timeout
@@ -66,6 +73,55 @@ function timeoutSignal(ms = FETCH_TIMEOUT_MS) {
    so a first visit on flaky signal got no offline shell until the
    next visit. Retry once after a short pause; a 4xx is a broken
    deploy and still fails fast. Install stays fail-closed overall. */
+/* Fetch with a stall deadline: abort only if no chunk arrives for
+   RUNTIME_STALL_MS. Returns {res, buf} with the body fully read, or
+   {res, buf:null} for opaque/no-body responses the caller streams. */
+async function fetchStallGuard(input) {
+  const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
+  let timer = 0;
+  const arm = () => {
+    if (typeof setTimeout === "undefined") return;
+    clearTimeout(timer);
+    timer = setTimeout(() => ctrl && ctrl.abort(), RUNTIME_STALL_MS);
+  };
+  try {
+    arm();
+    const res = await fetch(input, ctrl ? { signal: ctrl.signal } : undefined);
+    if (!res.body || res.type === "opaque") { if (typeof clearTimeout !== "undefined") clearTimeout(timer); return { res, buf: null }; }
+    const reader = res.body.getReader();
+    const chunks = [];
+    let total = 0;
+    for (;;) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      arm();
+      chunks.push(value);
+      total += value.byteLength;
+    }
+    if (typeof clearTimeout !== "undefined") clearTimeout(timer);
+    const buf = new Uint8Array(total);
+    let off = 0;
+    for (const c of chunks) { buf.set(c, off); off += c.byteLength; }
+    return { res, buf: buf.buffer };
+  } catch (err) {
+    if (typeof clearTimeout !== "undefined") clearTimeout(timer);
+    throw err;
+  }
+}
+
+function responseFrom(res, buf) {
+  if (buf === null) return res;
+  let headers;
+  try {
+    headers = new Headers(res.headers);
+    headers.delete("content-encoding");
+    headers.set("Content-Length", String(buf.byteLength));
+  } catch {
+    headers = res.headers;
+  }
+  return new Response(buf, { status: res.status, statusText: res.statusText, headers });
+}
+
 async function fetchRetry(url, init = {}) {
   let lastErr;
   for (let attempt = 1; attempt <= 2; attempt++) {
@@ -85,11 +141,16 @@ async function fetchRetry(url, init = {}) {
   throw lastErr;
 }
 
-async function precacheOne(cache, url) {
-  const res = await fetchRetry(url, {
-    credentials: "same-origin",
-    cache: "reload",
-  });
+async function precacheOne(cache, url, optional = false) {
+  // Round 19: optional icons/manifest get one short attempt — the
+  // transient retry (2 x 10 s) delayed install activation for files
+  // the shell boots fine without.
+  const res = optional
+    ? await fetch(url, { credentials: "same-origin", cache: "reload", signal: timeoutSignal(NAV_TIMEOUT_MS) })
+    : await fetchRetry(url, {
+        credentials: "same-origin",
+        cache: "reload",
+      });
   if (!res.ok) throw new Error(`precache ${url}: ${res.status}`);
   await cache.put(url, res);
 }
@@ -98,7 +159,7 @@ async function precacheShell(cache) {
   const critical = [...CRITICAL].filter((u) => u !== "/");
   const optional = PRECACHE.filter((u) => !CRITICAL.has(u));
   // Optional entries (icons, manifest) may fail without sinking install.
-  await Promise.allSettled(optional.map((url) => precacheOne(cache, url)));
+  await Promise.allSettled(optional.map((url) => precacheOne(cache, url, true)));
   // Critical entries: any failure throws and the old worker survives.
   await Promise.all(critical.map((url) => precacheOne(cache, url)));
   // Hashed bundle/CSS names change every build; discover them from the
@@ -123,18 +184,23 @@ async function precacheShell(cache) {
   // the route chunk (Rich's Basis transcoder was the cautionary tale)
   // were never precached, so an offline relaunch after a first visit
   // that installed but never runtime-cached them could not boot.
+  // Round 19: scan the copies just precached instead of refetching
+  // every chunk cache:"reload" (double download, and a refetch 5xx
+  // failed an install whose shell was already complete), and follow
+  // until the frontier empties (bounded at 4 levels) — a third-level
+  // chunk was still missed.
   const known = new Set(urls);
   let frontier = [...urls].filter((u) => u.endsWith(".js"));
-  for (let level = 0; level < 2 && frontier.length; level++) {
+  for (let level = 0; level < 4 && frontier.length; level++) {
     const chunks = new Set();
     for (const url of frontier) {
-      const jsRes = await fetchRetry(url, { cache: "reload" });
-      if (!jsRes.ok) throw new Error(`precache chunk scan ${url}: ${jsRes.status}`);
+      const jsRes = await cache.match(url);
+      if (!jsRes) throw new Error(`precache chunk scan ${url}: not in shell cache`);
       const js = await jsRes.text();
       // Round 15: only quoted asset references are real chunks; a bare
       // assets/... string in code or copy used to 404 and fail every
       // install closed forever.
-      for (const m of js.matchAll(/["'`](?:\.?\/|\/)assets\/([\w.-]+\.(?:js|css|wasm))["'`]/g)) {
+      for (const m of js.matchAll(/["'`](?:\.?\/|\/)assets\/([\w.-]+\.(?:js|css|wasm|woff2|woff|json|png|svg))["'`]/g)) {
         const chunk = `/assets/${m[1]}`;
         if (!known.has(chunk)) chunks.add(chunk);
       }
@@ -157,29 +223,55 @@ self.addEventListener("install", (event) => {
     caches
       .open(SHELL)
       .then(precacheShell)
-      .then(() => self.skipWaiting()),
+      .then(() => self.skipWaiting())
+      .catch(async (err) => {
+        // Round 19: a failed precache left a partial shell cache
+        // behind forever (activation only prunes on a later success).
+        // Drop it; the old worker keeps serving, install retries
+        // clean next visit. Fail-closed is unchanged.
+        await caches.delete(SHELL).catch(() => {});
+        throw err;
+      }),
   );
 });
 
 /* Bounded runtime: oldest entries go first, but current-version audio
    is never pruned, and pruning itself can never break activation. */
+let pruneInFlight = null;
+let pruneAgain = false;
 async function pruneRuntime() {
-  try {
-    const cache = await caches.open(RUNTIME);
-    if (!cache.keys) return;
-    const keys = await cache.keys();
-    const excess = keys.length - RUNTIME_CAP;
-    if (excess <= 0) return;
-    let removed = 0;
-    for (const req of keys) {
-      if (removed >= excess) break;
-      const url = typeof req === "string" ? req : req.url;
-      if (url.includes(`?v=${AUDIO_VERSION}`)) continue;
-      if (await cache.delete(req)) removed++;
+  // Round 19: prune-on-put fired a full keys() scan per audio file,
+  // concurrently. Coalesce: one scan at a time, one rerun if puts
+  // landed during it.
+  if (pruneInFlight) { pruneAgain = true; return pruneInFlight; }
+  pruneInFlight = (async () => {
+    try {
+      do {
+        pruneAgain = false;
+        const cache = await caches.open(RUNTIME);
+        if (!cache.keys) return;
+        const keys = await cache.keys();
+        let excess = keys.length - RUNTIME_CAP;
+        if (excess <= 0) continue;
+        // Stale-version entries first; then oldest current-version
+        // entries, so the cap actually bounds the cache (round 18
+        // exempted current audio and the cache grew past the cap
+        // forever). Cap holds the full soundtrack, so current
+        // eviction only bites on true overflow.
+        const stale = keys.filter((req) => !(typeof req === "string" ? req : req.url).includes(`?v=${AUDIO_VERSION}`));
+        const current = keys.filter((req) => (typeof req === "string" ? req : req.url).includes(`?v=${AUDIO_VERSION}`));
+        for (const req of [...stale, ...current]) {
+          if (excess <= 0) break;
+          if (await cache.delete(req)) excess--;
+        }
+      } while (pruneAgain);
+    } catch {
+      // A failed prune leaves a bigger cache, never a broken worker.
+    } finally {
+      pruneInFlight = null;
     }
-  } catch {
-    // A failed prune leaves a bigger cache, never a broken worker.
-  }
+  })();
+  return pruneInFlight;
 }
 
 self.addEventListener("activate", (event) => {
@@ -253,11 +345,12 @@ async function cacheFirst(request, cacheName) {
       return migrated;
     }
   }
-  let res;
+  let res, buf;
   try {
-    res = await fetch(request, { signal: timeoutSignal(RUNTIME_TIMEOUT_MS) });
+    // Round 19: stall deadline, not total-download deadline (above).
+    ({ res, buf } = await fetchStallGuard(request));
   } catch {
-    // Aborted (navigation away, timeout) or offline with nothing
+    // Aborted (navigation away, stall) or offline with nothing
     // cached: answer 503 instead of rejecting respondWith with a
     // bare AbortError the page cannot act on.
     return new Response("Offline and not downloaded yet.", {
@@ -268,13 +361,21 @@ async function cacheFirst(request, cacheName) {
   // Round 18: loadRidge retry variants (&retry=N) are cache-busters;
   // storing them polluted the shell with duplicate ridge copies that
   // activation pruning never reclaimed. Only canonical URLs are stored.
-  if ((res.ok || res.type === "opaque") && !/[?&]retry=/.test(request.url)) {
+  // Round 19: same for any query variant of a shell asset (only the
+  // versioned ridge URL is canonical with a query).
+  const u = new URL(request.url);
+  const canonicalShell =
+    cacheName !== SHELL ||
+    !u.search ||
+    (u.pathname === "/game/ridge.js" && u.search === "?v=20261230-3ed3e4b2");
+  if ((res.ok || res.type === "opaque") && canonicalShell && !/[?&]retry=/.test(request.url)) {
     cache
-      .put(request, res.clone())
+      .put(request, buf === null ? res.clone() : responseFrom(res, buf))
       .then(() => (cacheName === RUNTIME ? pruneRuntime() : undefined))
       .catch(() => {});
+    return responseFrom(res, buf);
   }
-  return res;
+  return responseFrom(res, buf);
 }
 
 /* Media elements ask for byte ranges. Answer them from the full cached
@@ -294,21 +395,23 @@ async function rangeFromCache(request, cacheName) {
     if (full) cache.put(request.url, full.clone()).catch(() => {});
   }
   if (!full) {
-    let res;
+    let res, buf;
     try {
-      res = await fetch(request.url, { signal: timeoutSignal(RUNTIME_TIMEOUT_MS) });
+      // Round 19: stall deadline — a big BGM on a slow link used to
+      // abort at 30 s mid-download and 503 the track.
+      ({ res, buf } = await fetchStallGuard(request.url));
     } catch {
       return new Response("Offline and not downloaded yet.", {
         status: 503,
         headers: { "Content-Type": "text/plain" },
       });
     }
-    if (!res.ok) return res;
+    if (!res.ok) return responseFrom(res, buf);
+    full = responseFrom(res, buf);
     cache
-      .put(request.url, res.clone())
+      .put(request.url, full.clone())
       .then(() => (cacheName === RUNTIME ? pruneRuntime() : undefined))
       .catch(() => {});
-    full = res;
   }
   const buf = await full.clone().arrayBuffer();
   const m = /^bytes=(\d*)-(\d*)$/.exec(request.headers.get("range") || "");
@@ -344,23 +447,36 @@ async function rangeFromCache(request, cacheName) {
 
 async function networkFirst(request, fallbackUrl) {
   const cache = await caches.open(SHELL);
+  const cachedShell = async () =>
+    (await cache.match(request)) ||
+    (fallbackUrl && (await cache.match(fallbackUrl)));
   try {
     // Round 15: a hanging navigation (captive portal, dead radio) never
     // reached the offline fallback; bound it like precache fetches.
     const res = await fetch(request, { signal: timeoutSignal(NAV_TIMEOUT_MS) });
-    if (res.ok) cache.put(fallbackUrl || request, res.clone()).catch(() => {});
+    // Round 19: a 5xx during a deploy flip was served as-is even with
+    // a good cached shell sitting there. Server error + cached shell
+    // = serve the shell. (4xx stays truthful: a real missing page.)
+    if (res.status >= 500) {
+      const hit = await cachedShell();
+      if (hit) return hit;
+    }
+    // Only cache real HTML documents as the shell — a redirect to a
+    // login/portal page must not overwrite "/" with non-game HTML.
+    if (res.ok && (res.headers.get("Content-Type") || "").includes("text/html")) {
+      cache.put(fallbackUrl || request, res.clone()).catch(() => {});
+    }
     return res;
   } catch (err) {
-    const hit =
-      (await cache.match(request)) ||
-      (fallbackUrl && (await cache.match(fallbackUrl)));
+    const hit = await cachedShell();
     if (hit) return hit;
     // Round 18: nothing cached and the bounded fetch timed out — the
-    // network may merely be slow, so retry once untimed before
-    // declaring offline (first visit on a slow link got a 503 page
-    // instead of the game).
+    // network may merely be slow, so retry once before declaring
+    // offline (first visit on a slow link got a 503 page instead of
+    // the game). Round 19: that retry was UNTIMED, so a truly dead
+    // network hung the navigation forever; bound it generously.
     try {
-      return await fetch(request);
+      return await fetch(request, { signal: timeoutSignal(NAV_RETRY_TIMEOUT_MS) });
     } catch {
       // fall through to the offline answer
     }
