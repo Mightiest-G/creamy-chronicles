@@ -449,3 +449,13 @@ keys with older exports.
   beginBattle/poseBattle/enterCampVisual/highlights/paint/
   handleTile header, so ridge.js did not parse at all. Converted
   to /* */. creamy-v21-b827fff8.
+
+## Round 22 heights (2026-12-31, Gabriel: proper character heights)
+- Canon story heights enforced camp + battle via fitHeight()
+  bbox normalization at install/prepField: Valerie 1.753 m (5'9"),
+  Maya 1.702 (5'7"), Bianca 1.651 (5'5"), Luna 1.626 (5'4").
+  Was camp/battle: Valerie 1.90/1.90, Maya 1.99/1.71,
+  Bianca 1.80/1.76, Luna 1.72/1.63. HP bar re-seated per root
+  scale in wearField. Max (6'2" = 1.880) patch is Slack-only
+  (max_round22.patch), not in repo, not applied here.
+  creamy-v21-f10fd4d6.

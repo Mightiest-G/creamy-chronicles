@@ -48,6 +48,6 @@ test("precache: scan cached copy, frontier-empty, cleanup, optional short", () =
 });
 test("shell store: only canonical query URLs stored", () => {
   assert.match(sw, /canonicalShell/);
-  assert.match(sw, /u\.search === "\?v=20261231-b827fff8"/);
+  assert.match(sw, /u\.search === "\?v=20261231-f10fd4d6"/);
   assert.match(sw, /url\.pathname\.endsWith\("\.glb"\)\) return;/);
 });
