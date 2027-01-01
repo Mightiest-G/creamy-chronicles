@@ -5,7 +5,7 @@
 // Max character check (absent: no unit/model/canonH entry — the
 // 6'2" Max patch stays Slack-only, not applied, not claimed).
 // Luna title/status copy regression from round-21 wiring fixed.
-// Maya versioned URLs + bundled decoder kept. creamy-v22.
+// Maya versioned URLs + bundled decoder kept. creamy-v23.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,9 +14,9 @@ const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const ridge = read("../public/game/ridge.js");
 const sw = read("../public/sw.js");
 
-test("creamy-v22, ridge hash in SW + load-ridge, Maya kept", () => {
+test("creamy-v23, ridge hash in SW + load-ridge, Maya kept", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v22-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v23-${h}"`));
   assert.match(read("../src/load-ridge.ts"), new RegExp(`20261231-${h}`));
   assert.ok((ridge.match(/\.glb\?v=20261229/g) || []).length >= 3);
 });

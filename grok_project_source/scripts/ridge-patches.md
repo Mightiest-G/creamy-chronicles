@@ -497,3 +497,29 @@ keys with older exports.
   evict-last still lost fonts); canonical ridge URL derived from
   PRECACHE instead of a second hardcoded copy. Depth cap 8
   fail-closed, CSS frontier, font evict-last kept. creamy-v22-afa740ce.
+
+## Round 23 loop (2026-12-31, Gabriel six-game, three-part per issue)
+- Live check first: creamy-v22-afa740ce was already live on
+  creamy-chronicles.pages.dev, so no duplicate v22 deploy; this
+  round ships as v23.
+- fitHeight: ancestor-invisible meshes counted (only mesh.visible
+  checked), expandByObject pulled in excluded/invisible children,
+  and shotgun/sniper/pistol/blade/knife/hat/cap/helmet/boot/
+  ponytail/bun/wig/nude/areola were not excluded — bodies could
+  shrink below canon. Now own-geometry corners, ancestor walk,
+  transparent-opacity-0 skip, wider exclusion list.
+- prepField never hid nude/areola (install* did) and never
+  selected the matching state_* mesh or reset position/rotation;
+  a field GLB carrying all states would show them overlapped.
+  Now hides nude/areola, shows only state_<kind>, resets transform.
+- bodyMesh returned Valerie's bakedBody for ANY figure with no
+  visible state mesh, so plantFeet could ground Maya/Bianca/Luna
+  field kits by Valerie's bbox. Baked body is Valerie-only now;
+  plantFeet guards empty/NaN bbox; wearField resets bar x/z.
+- Precache: font href &amp; never matched the browser request,
+  self-closing unquoted src captured a trailing slash (precache
+  404, install fail-closed), /game/ chunk refs dropped, chunk
+  names with @%+ missed, versioned font URLs classed stale-first
+  defeating font evict-last. All fixed. Maya head sculpt and
+  Luna look/SMG seat still Gabriel's eye verdict; Max 6'2" still
+  absent/Slack-only. creamy-v23-7a668d9d. Tests 395 (336+59).

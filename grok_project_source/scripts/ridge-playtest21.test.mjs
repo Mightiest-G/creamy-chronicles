@@ -4,7 +4,7 @@
 // (field kits, built-in SMG). luna-nude stays on R2 unloaded:
 // canon adult-build-only, live build has no adult gate.
 // Also fixes a round-17 // comment with no newline that commented
-// out clock..handleTile and made ridge.js unparseable. creamy-v22.
+// out clock..handleTile and made ridge.js unparseable. creamy-v23.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -15,9 +15,9 @@ const sw = read("../public/sw.js");
 const hud = read("../src/routes/index.tsx");
 const types = read("../src/game-ridge.d.ts");
 
-test("creamy-v22, ridge hash in SW + load-ridge", () => {
+test("creamy-v23, ridge hash in SW + load-ridge", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v22-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v23-${h}"`));
   assert.match(sw, new RegExp(`/game/ridge\\.js\\?v=20261231-${h}`));
   assert.match(read("../src/load-ridge.ts"), new RegExp(`20261231-${h}`));
 });

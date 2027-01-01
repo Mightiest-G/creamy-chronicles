@@ -3,7 +3,7 @@
 // (not total-download), prune cap truly binds + coalesced,
 // precache scans cached chunks to frontier-empty + partial-shell
 // cleanup on failed install + optional single short attempt.
-// Maya versioned URLs, bundled decoder, kits kept. creamy-v22.
+// Maya versioned URLs, bundled decoder, kits kept. creamy-v23.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,9 +12,9 @@ const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const ridge = read("../public/game/ridge.js");
 const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
-test("SW/load hash matches ridge.js, creamy-v22, Maya kept", () => {
+test("SW/load hash matches ridge.js, creamy-v23, Maya kept", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v22-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v23-${h}"`));
   assert.ok(sw.includes(`/game/ridge.js?v=20261231-${h}`));
   assert.ok(load.includes(`/game/ridge.js?v=20261231-${h}`));
   assert.ok((ridge.match(/\.glb\?v=20261229/g) || []).length >= 3);

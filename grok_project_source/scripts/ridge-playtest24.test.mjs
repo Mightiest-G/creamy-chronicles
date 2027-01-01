@@ -4,7 +4,7 @@
 // not claimed fixed; Max still absent/Slack-only), precache/SW
 // hardening (quoted font url, per-stylesheet font failure, hash
 // refs, unquoted HTML attrs, runtime cap vs font subsets,
-// canonical ridge URL derived from PRECACHE). creamy-v22.
+// canonical ridge URL derived from PRECACHE). creamy-v23.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,16 +13,16 @@ const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const ridge = read("../public/game/ridge.js");
 const sw = read("../public/sw.js");
 
-test("creamy-v22, ridge hash in SW + load-ridge, models versioned", () => {
+test("creamy-v23, ridge hash in SW + load-ridge, models versioned", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v22-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v23-${h}"`));
   assert.match(read("../src/load-ridge.ts"), new RegExp(`20261231-${h}`));
   assert.equal((ridge.match(/\.glb\?v=20261229/g) || []).length, 4);
 });
 
 test("fitHeight measures body meshes only (hair/weapon excluded, fallback whole)", () => {
-  assert.match(ridge, /fitHeight\(e,t\)\{[^}]*expandByObject/);
-  assert.match(ridge, /hair\|braid\|weapon\|rifle\|smg\|gun\|held\|muzzle\|prop/);
+  assert.match(ridge, /fitHeight\(e,t\)\{[\s\S]*?expandByPoint/); // round 23: own-geometry corners
+  assert.match(ridge, /hair\|braid\|ponytail/); assert.match(ridge, /shotgun\|sniper\|pistol/);
   assert.match(ridge, /b\.isEmpty\(\)\)&&b\.setFromObject\(e\)/);
   assert.match(ridge, /canonH=\{valerie:1\.753,maya:1\.702,bianca:1\.651,luna:1\.626\}/);
   assert.ok(!/bodyScale/.test(ridge), "dead bodyScale removed");

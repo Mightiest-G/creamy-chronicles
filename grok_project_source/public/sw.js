@@ -29,13 +29,13 @@
    URLs) instead of being deleted and re-downloaded every release,
    and the newest old runtime is kept one generation so pre-versioning
    audio entries can migrate instead of re-downloading. */
-const VERSION = "creamy-v22-afa740ce";
+const VERSION = "creamy-v23-7a668d9d";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = "creamy-runtime-v1";
 const AUDIO_VERSION = "20261229";
 const PRECACHE = [
   "/",
-  "/game/ridge.js?v=20261231-afa740ce",
+  "/game/ridge.js?v=20261231-7a668d9d",
   "/favicon.svg",
   "/__grok/manifest.webmanifest",
   "/__grok/icon-180.png",
@@ -176,7 +176,7 @@ function resolveAssetRef(ref) {
   if (!/\.(?:js|css|wasm|woff2|woff|json|png|svg|jpg|jpeg|webp|gif|avif)(?:\?[^#]*)?$/.test(clean)) return null;
   try {
     const u = new URL(clean, "https://shell.invalid/assets/");
-    if (!u.pathname.startsWith("/assets/")) return null;
+    if (!u.pathname.startsWith("/assets/") && !u.pathname.startsWith("/game/")) return null; // round 23: /game/ chunk refs dropped
     return u.pathname + u.search;
   } catch {
     return null;
@@ -187,7 +187,7 @@ function resolveAssetRef(ref) {
    runtime cache at install. Best-effort: failure leaves fallback
    fonts and runtime caching fills in online. */
 async function precacheFonts(html) {
-  const hrefs = [...html.matchAll(/href=["'](https:\/\/fonts\.googleapis\.com\/[^"']+)["']/g)].map((m) => m[1]);
+  const hrefs = [...html.matchAll(/href=["'](https:\/\/fonts\.googleapis\.com\/[^"']+)["']/g)].map((m) => m[1].replace(/&amp;/g, "&")); // round 23: &amp; never matched browser font request/cache key
   if (!hrefs.length) return;
   const cache = await caches.open(RUNTIME);
   for (const href of hrefs) {
@@ -233,7 +233,7 @@ async function precacheShell(cache) {
   }
   // Round 22: unquoted attrs (src=/assets/x.js) were missed.
   for (const m of html.matchAll(/(?:src|href)=(\/assets\/[^\s>]+)/g)) {
-    urls.add(m[1]);
+    urls.add(m[1].replace(/\/$/, "")); // round 23: self-closing trailing slash -> precache 404 fail-closed
   }
   for (const m of html.matchAll(/srcset=["']([^"']+)["']/g)) {
     for (const part of m[1].split(",")) {
@@ -269,7 +269,7 @@ async function precacheShell(cache) {
       // Round 15: only quoted asset references are real chunks; a bare
       // assets/... string in code or copy used to 404 and fail every
       // install closed forever.
-      for (const m of js.matchAll(/["'`](?:\.?\/|\/)assets\/([\w.-]+\.(?:js|css|wasm|woff2|woff|json|png|svg|jpg|jpeg|webp|gif|avif)(?:\?[^"'`]*)?)["'`]/g)) {
+      for (const m of js.matchAll(/["'`](?:\.?\/|\/)assets\/([\w.@%+-]+\.(?:js|css|wasm|woff2|woff|json|png|svg|jpg|jpeg|webp|gif|avif)(?:\?[^"'`]*)?)["'`]/g)) {
         const chunk = `/assets/${m[1]}`;
         if (!known.has(chunk)) chunks.add(chunk);
       }
@@ -345,7 +345,7 @@ async function pruneRuntime() {
         // classed stale and evicted first on every prune, so offline
         // fonts churned forever. Stale = versioned with an old ?v=.
         const urlOf = (req) => (typeof req === "string" ? req : req.url);
-        const stale = keys.filter((req) => /[?&]v=/.test(urlOf(req)) && !urlOf(req).includes(`v=${AUDIO_VERSION}`));
+        const stale = keys.filter((req) => /[?&]v=/.test(urlOf(req)) && !urlOf(req).includes(`v=${AUDIO_VERSION}`) && !/fonts\.(?:googleapis|gstatic)\.com/.test(urlOf(req))); // round 23: versioned fonts stale-first defeated evict-last
         // Round 21 font eviction: fonts sit oldest in insertion
         // order inside "current", so first overflow evicted every
         // font before any audio. Fonts evict LAST now.

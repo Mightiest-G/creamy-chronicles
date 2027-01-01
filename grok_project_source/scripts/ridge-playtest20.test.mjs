@@ -1,7 +1,7 @@
 // Round 20 (Gabriel loop, three-part process): precache stall
 // deadline (not total), CSS frontier + fail-closed depth cap, nav
 // root-doc-only shell cache, prune fonts not stale, range retry
-// variants not stored, dist _headers sw no-cache. creamy-v22.
+// variants not stored, dist _headers sw no-cache. creamy-v23.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -9,9 +9,9 @@ import { createHash } from "node:crypto";
 const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const ridge = read("../public/game/ridge.js");
 const sw = read("../public/sw.js");
-test("creamy-v22, ridge hash + Maya kept", () => {
+test("creamy-v23, ridge hash + Maya kept", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v22-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v23-${h}"`));
   assert.ok((ridge.match(/\.glb\?v=20261229/g) || []).length >= 3);
 });
 test("precache: stall deadline, CSS frontier, depth fail-closed", () => {
