@@ -459,3 +459,22 @@ keys with older exports.
   scale in wearField. Max (6'2" = 1.880) patch is Slack-only
   (max_round22.patch), not in repo, not applied here.
   creamy-v21-f10fd4d6.
+
+## Round 21 loop (2026-12-31, Gabriel six-game, three-part per issue)
+- Precache completeness: HTML scan was double-quoted src/href only;
+  now single-quoted attrs, srcset entries and query-versioned
+  /assets refs are precached (exact-match cache keys).
+- CSS frontier: round 20 followed url(/assets/...) only; relative
+  url(./font.woff2), url(../assets/img.png), @import "./x.css" and
+  import("./x.css") now resolve against /assets/ via
+  resolveAssetRef (allowlisted ext, data:/external rejected,
+  frontier filter query-safe).
+- Font eviction: Google Fonts css + woff2 subsets precache into
+  runtime at install (best-effort); prune evicts fonts LAST
+  (round 20 left them oldest in "current", first overflow took
+  every font before any audio).
+- Max check: no Max unit/model/canonH entry in ridge.js — 6'2"
+  Max patch remains Slack-only, not applied, not claimed.
+  Luna title/status copy regression fixed (title omitted Luna,
+  status omitted Maya). Maya versioned URLs, bundled decoder,
+  canon heights kept. creamy-v21-a176c59a. Tests 386 (327+59).

@@ -29,13 +29,13 @@
    URLs) instead of being deleted and re-downloaded every release,
    and the newest old runtime is kept one generation so pre-versioning
    audio entries can migrate instead of re-downloading. */
-const VERSION = "creamy-v21-f10fd4d6";
+const VERSION = "creamy-v21-a176c59a";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = "creamy-runtime-v1";
 const AUDIO_VERSION = "20261229";
 const PRECACHE = [
   "/",
-  "/game/ridge.js?v=20261231-f10fd4d6",
+  "/game/ridge.js?v=20261231-a176c59a",
   "/favicon.svg",
   "/__grok/manifest.webmanifest",
   "/__grok/icon-180.png",
@@ -163,6 +163,44 @@ async function precacheOne(cache, url, optional = false) {
   await cache.put(url, res);
 }
 
+
+/* Round 21: resolve a CSS/JS relative asset ref against /assets/.
+   Returns absolute /assets/... (query kept) or null for
+   data:/external/non-allowlisted refs. */
+function resolveAssetRef(ref) {
+  if (!ref || /^(?:data:|https?:|\/\/)/i.test(ref)) return null;
+  const clean = ref.trim();
+  if (!/\.(?:js|css|wasm|woff2|woff|json|png|svg|jpg|jpeg|webp|gif|avif)(?:\?[^#]*)?$/.test(clean)) return null;
+  try {
+    const u = new URL(clean, "https://shell.invalid/assets/");
+    if (!u.pathname.startsWith("/assets/")) return null;
+    return u.pathname + u.search;
+  } catch {
+    return null;
+  }
+}
+
+/* Round 21: precache Google Fonts (css + woff2 subsets) into the
+   runtime cache at install. Best-effort: failure leaves fallback
+   fonts and runtime caching fills in online. */
+async function precacheFonts(html) {
+  const hrefs = [...html.matchAll(/href=["'](https:\/\/fonts\.googleapis\.com\/[^"']+)["']/g)].map((m) => m[1]);
+  if (!hrefs.length) return;
+  const cache = await caches.open(RUNTIME);
+  for (const href of hrefs) {
+    const res = await fetch(href, { credentials: "omit", signal: timeoutSignal(FETCH_TIMEOUT_MS) });
+    if (!res.ok) continue;
+    const css = await res.clone().text();
+    await cache.put(href, res);
+    const files = [...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map((m) => m[1]);
+    await Promise.allSettled(files.map(async (file) => {
+      if (await cache.match(file)) return;
+      const fr = await fetch(file, { credentials: "omit", signal: timeoutSignal(FETCH_TIMEOUT_MS) });
+      if (fr.ok || fr.type === "opaque") await cache.put(file, fr);
+    }));
+  }
+}
+
 async function precacheShell(cache) {
   const critical = [...CRITICAL].filter((u) => u !== "/");
   const optional = PRECACHE.filter((u) => !CRITICAL.has(u));
@@ -181,9 +219,22 @@ async function precacheShell(cache) {
   const html = await res.text();
   await cache.put("/", copy);
   const urls = new Set();
-  for (const m of html.matchAll(/(?:src|href)="(\/assets\/[^"]+)"/g)) {
+  // Round 21 (loop): HTML scan only matched double-quoted
+  // src/href="/assets/..." — single-quoted attrs, srcset entries and
+  // query-versioned assets were left out of the offline shell.
+  for (const m of html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)) {
     urls.add(m[1]);
   }
+  for (const m of html.matchAll(/srcset=["']([^"']+)["']/g)) {
+    for (const part of m[1].split(",")) {
+      const u = part.trim().split(/\s+/)[0];
+      if (u && u.startsWith("/assets/")) urls.add(u);
+    }
+  }
+  // Round 21 fonts: Google Fonts css + woff2 were runtime-only, so
+  // an install that never fetched every subset relaunched offline
+  // in fallback serif. Precache into runtime; optional, attempted.
+  await precacheFonts(html).catch(() => {});
   if (!urls.size) throw new Error("precache: no hashed assets in document");
   await Promise.all([...urls].map((url) => precacheOne(cache, url)));
   // Route chunks are referenced from inside the entry bundle, not the
@@ -198,7 +249,7 @@ async function precacheShell(cache) {
   // until the frontier empties (bounded at 4 levels) — a third-level
   // chunk was still missed.
   const known = new Set(urls);
-  let frontier = [...urls].filter((u) => u.endsWith(".js") || u.endsWith(".css"));
+  let frontier = [...urls].filter((u) => /\.(?:js|css)(?:\?|$)/.test(u));
   for (let level = 0; level < 8 && frontier.length; level++) {
     const chunks = new Set();
     for (const url of frontier) {
@@ -208,20 +259,23 @@ async function precacheShell(cache) {
       // Round 15: only quoted asset references are real chunks; a bare
       // assets/... string in code or copy used to 404 and fail every
       // install closed forever.
-      for (const m of js.matchAll(/["'`](?:\.?\/|\/)assets\/([\w.-]+\.(?:js|css|wasm|woff2|woff|json|png|svg|jpg|jpeg|webp|gif|avif))["'`]/g)) {
+      for (const m of js.matchAll(/["'`](?:\.?\/|\/)assets\/([\w.-]+\.(?:js|css|wasm|woff2|woff|json|png|svg|jpg|jpeg|webp|gif|avif)(?:\?[^"'`]*)?)["'`]/g)) {
         const chunk = `/assets/${m[1]}`;
         if (!known.has(chunk)) chunks.add(chunk);
       }
-      for (const m of js.matchAll(/url\(\s*["']?(?:\.?\/|\/)assets\/([\w.-]+\.(?:woff2|woff|png|svg|jpg|jpeg|webp|gif|avif))["']?\s*\)/g)) {
-        const chunk = `/assets/${m[1]}`;
-        if (!known.has(chunk)) chunks.add(chunk);
-      }
-      // Route chunks load via import(`./routes-<hash>.js`) relative to
-      // /assets/; follow those too so offline boot does not depend on
-      // the HTML modulepreload list alone.
-      for (const m of js.matchAll(/import\(\s*["'`](?:\.\/)?([\w.-]+\.js)["'`]\s*\)/g)) {
-        const chunk = `/assets/${m[1]}`;
-        if (!known.has(chunk)) chunks.add(chunk);
+      // Round 21 CSS frontier: round 20 followed url(/assets/...)
+      // only. Vite/Tailwind also emit relative url(./font.woff2),
+      // url(../assets/img.png) and @import "./chunk.css" — those
+      // missed the shell and 404'd offline. Resolve relative refs
+      // against /assets/ (every scanned file lives there),
+      // allowlisted extensions only, data:/http: never followed.
+      const relRefs = [];
+      for (const m of js.matchAll(/url\(\s*["']?([^"')]+)["']?\s*\)/g)) relRefs.push(m[1]);
+      for (const m of js.matchAll(/@import\s+["']([^"']+)["']/g)) relRefs.push(m[1]);
+      for (const m of js.matchAll(/import\(\s*["'`]([^"'`]+)["'`]\s*\)/g)) relRefs.push(m[1]);
+      for (const ref of relRefs) {
+        const chunk = resolveAssetRef(ref);
+        if (chunk && !known.has(chunk)) chunks.add(chunk);
       }
     }
     await Promise.all([...chunks].map((url) => precacheOne(cache, url)));
@@ -229,7 +283,7 @@ async function precacheShell(cache) {
     // Round 20: CSS url(...) references (fonts/images) were never
     // followed — frontier was JS-only, so a stylesheet-only asset
     // missed the offline shell. Scan CSS copies too.
-    frontier = [...chunks].filter((u) => u.endsWith(".js") || u.endsWith(".css"));
+    frontier = [...chunks].filter((u) => /\.(?:js|css)(?:\?|$)/.test(u));
   }
   // Round 20: hitting the level cap with frontier left used to
   // activate an incomplete shell and prune the good predecessor.
@@ -282,8 +336,13 @@ async function pruneRuntime() {
         // fonts churned forever. Stale = versioned with an old ?v=.
         const urlOf = (req) => (typeof req === "string" ? req : req.url);
         const stale = keys.filter((req) => /[?&]v=/.test(urlOf(req)) && !urlOf(req).includes(`v=${AUDIO_VERSION}`));
-        const current = keys.filter((req) => !stale.includes(req));
-        for (const req of [...stale, ...current]) {
+        // Round 21 font eviction: fonts sit oldest in insertion
+        // order inside "current", so first overflow evicted every
+        // font before any audio. Fonts evict LAST now.
+        const isFont = (req) => /fonts\.(?:googleapis|gstatic)\.com/.test(urlOf(req));
+        const current = keys.filter((req) => !stale.includes(req) && !isFont(req));
+        const fonts = keys.filter((req) => !stale.includes(req) && isFont(req));
+        for (const req of [...stale, ...current, ...fonts]) {
           if (excess <= 0) break;
           if (await cache.delete(req)) excess--;
         }
@@ -390,7 +449,7 @@ async function cacheFirst(request, cacheName) {
   const canonicalShell =
     cacheName !== SHELL ||
     !u.search ||
-    (u.pathname === "/game/ridge.js" && u.search === "?v=20261231-f10fd4d6");
+    (u.pathname === "/game/ridge.js" && u.search === "?v=20261231-a176c59a");
   if ((res.ok || res.type === "opaque") && canonicalShell && !/[?&]retry=/.test(request.url)) {
     cache
       .put(request, buf === null ? res.clone() : responseFrom(res, buf))

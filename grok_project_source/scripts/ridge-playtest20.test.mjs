@@ -16,7 +16,7 @@ test("creamy-v21, ridge hash + Maya kept", () => {
 });
 test("precache: stall deadline, CSS frontier, depth fail-closed", () => {
   assert.match(sw, /fetchStallGuard\(url, init\)/);
-  assert.match(sw, /u\.endsWith\("\.css"\)/);
+  assert.match(sw, /js\|css/); // r21 frontier regex (query-safe), was endsWith(".css")
   assert.match(sw, /url\\\(/);
   assert.match(sw, /frontier exceeds scan depth/);
   assert.match(sw, /level < 8/);

@@ -34,7 +34,7 @@ test("audio: stall deadline replaces total-download deadline", () => {
 });
 test("prune: cap binds incl current after stale, coalesced, cap 160", () => {
   assert.match(sw, /RUNTIME_CAP = 160/);
-  assert.match(sw, /\[\.\.\.stale, \.\.\.current\]/);
+  assert.match(sw, /\[\.\.\.stale, \.\.\.current, \.\.\.fonts\]/);
   assert.match(sw, /pruneInFlight/);
   assert.match(sw, /pruneAgain/);
 });
@@ -48,6 +48,6 @@ test("precache: scan cached copy, frontier-empty, cleanup, optional short", () =
 });
 test("shell store: only canonical query URLs stored", () => {
   assert.match(sw, /canonicalShell/);
-  assert.match(sw, /u\.search === "\?v=20261231-f10fd4d6"/);
+  assert.match(sw, /u\.search === "\?v=20261231-a176c59a"/);
   assert.match(sw, /url\.pathname\.endsWith\("\.glb"\)\) return;/);
 });
