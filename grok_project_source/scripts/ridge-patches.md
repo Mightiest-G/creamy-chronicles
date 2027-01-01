@@ -523,3 +523,21 @@ keys with older exports.
   defeating font evict-last. All fixed. Maya head sculpt and
   Luna look/SMG seat still Gabriel's eye verdict; Max 6'2" still
   absent/Slack-only. creamy-v23-7a668d9d. Tests 395 (336+59).
+
+## Round 24 loop (2026-12-31, Gabriel six-game, three-part per issue)
+- Dist/GLB mesh names: field-kit GLBs ship UNNAMED mesh nodes
+  (intact kits verified: node name absent; materials
+  luna_intact_mat / luna_rifle_mat / tripo_material_<uuid>), so
+  fitHeight exclusions, nude/areola hide, state_* selection and
+  bodyMesh all silently missed field kits — Luna's rifle mesh
+  counted toward her height bbox and plantFeet grounded field
+  kits by the whole root (HP bar + rifle). Fix: unnamed meshes
+  are named from their material at load (loadGltf), fitHeight
+  exclusions and the 5 nude/areola hides also test material
+  names, bodyMesh falls back to the largest visible skinned
+  non-weapon mesh instead of root, Luna muzzle falls back to
+  RightHand (rifle mesh origin is at her feet). Single-mesh
+  kits still cannot separate baked hair/weapon from body —
+  Gabriel eye verdict (Maya head, Luna look) unchanged. Max
+  6'2" still absent/Slack-only; luna-nude 0 refs.
+  creamy-v24-4c4b6a37 (includes round 23, which was not live).

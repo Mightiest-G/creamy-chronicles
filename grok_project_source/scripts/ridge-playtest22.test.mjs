@@ -1,4 +1,4 @@
-// Round 22 heights: canon story heights camp+battle. creamy-v23.
+// Round 22 heights: canon story heights camp+battle. creamy-v24.
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -7,9 +7,9 @@ const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const ridge = read("../public/game/ridge.js");
 const sw = read("../public/sw.js");
 
-test("creamy-v23, ridge hash in SW + load-ridge", () => {
+test("creamy-v24, ridge hash in SW + load-ridge", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v23-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v24-${h}"`));
   assert.match(read("../src/load-ridge.ts"), new RegExp(`20261231-${h}`));
 });
 

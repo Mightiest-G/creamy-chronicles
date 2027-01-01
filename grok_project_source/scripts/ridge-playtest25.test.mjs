@@ -10,9 +10,9 @@ const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const ridge = read("../public/game/ridge.js");
 const sw = read("../public/sw.js");
 
-test("creamy-v23, ridge hash in SW + load-ridge", () => {
+test("creamy-v24, ridge hash in SW + load-ridge", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v23-${h}"`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v24-${h}"`));
   assert.match(read("../src/load-ridge.ts"), new RegExp(`20261231-${h}`));
 });
 
@@ -26,7 +26,7 @@ test("fitHeight: ancestor-visible, wider exclusions, own geometry only", () => {
 });
 
 test("prepField hides nude/areola, shows only matching state, resets transform", () => {
-  assert.match(ridge, /prepField\(e,t,n\)\{[\s\S]*?\/nude\|areola\/i\.test\(e\.name\)&&\(e\.visible=!1\)/);
+  assert.match(ridge, /prepField\(e,t,n\)\{[\s\S]*?\/nude\|areola\/i\.test\(e\.name\)\|\|\(e\.isMesh/); // round24: material-name aware
   assert.match(ridge, /state_\(underwear\|intact\|damaged\)/);
   assert.match(ridge, /e\.visible=e\.name===`state_`\+n/);
 });
