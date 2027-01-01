@@ -29,13 +29,13 @@
    URLs) instead of being deleted and re-downloaded every release,
    and the newest old runtime is kept one generation so pre-versioning
    audio entries can migrate instead of re-downloading. */
-const VERSION = "creamy-v24-4c4b6a37";
+const VERSION = "creamy-v25-f0d4f156";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = "creamy-runtime-v1";
 const AUDIO_VERSION = "20261229";
 const PRECACHE = [
   "/",
-  "/game/ridge.js?v=20261231-4c4b6a37",
+  "/game/ridge.js?v=20270101-f0d4f156",
   "/favicon.svg",
   "/__grok/manifest.webmanifest",
   "/__grok/icon-180.png",

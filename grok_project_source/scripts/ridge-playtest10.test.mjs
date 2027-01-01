@@ -16,11 +16,11 @@ const load = read("../src/load-ridge.ts");
 const styles = read("../src/styles.css");
 const patches = read("./ridge-patches.md");
 
-test("SW/load hash matches ridge.js, creamy-v24", () => {
+test("SW/load hash matches ridge.js, creamy-v25", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v24-${h}"`));
-  assert.ok(sw.includes(`/game/ridge.js?v=20261231-${h}`));
-  assert.ok(load.includes(`/game/ridge.js?v=20261231-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v25-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20270101-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20270101-${h}`));
 });
 
 test("every model and audio URL is versioned; migration spares Maya", () => {

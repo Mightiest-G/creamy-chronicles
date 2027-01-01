@@ -13,11 +13,11 @@ const dts = read("../src/game-ridge.d.ts");
 const sw = read("../public/sw.js");
 const load = read("../src/load-ridge.ts");
 
-test("SW/load hash matches ridge.js, creamy-v24, model URLs kept", () => {
+test("SW/load hash matches ridge.js, creamy-v25, model URLs kept", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v24-${h}"`));
-  assert.ok(sw.includes(`/game/ridge.js?v=20261231-${h}`));
-  assert.ok(load.includes(`/game/ridge.js?v=20261231-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v25-${h}"`));
+  assert.ok(sw.includes(`/game/ridge.js?v=20270101-${h}`));
+  assert.ok(load.includes(`/game/ridge.js?v=20270101-${h}`));
   assert.equal(ridge.match(/\.glb\?v=20261229/g).length, 4);
 });
 

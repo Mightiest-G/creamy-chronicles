@@ -541,3 +541,21 @@ keys with older exports.
   Gabriel eye verdict (Maya head, Luna look) unchanged. Max
   6'2" still absent/Slack-only; luna-nude 0 refs.
   creamy-v24-4c4b6a37 (includes round 23, which was not live).
+
+## Round 25 loop (2027-01-01, Gabriel six-game, three-part per issue)
+- Body manifest: verified all 15 live models-v2 GLBs — every mesh
+  node unnamed, identity = material + skinned flag (Valerie one
+  9-material mesh incl Hair_strand; Maya MayaRemakeRetopo+
+  MayaAreola primitives in ONE mesh; Luna luna_r6_nude_mat /
+  luna_rifle_mat / luna_uw_fabric; field kits single skinned
+  tripo_* body; standalone weapons unskinned tripo_*). Round24
+  any-material matching HID Maya's whole body and EXCLUDED
+  Valerie's body from fitHeight. Now explicit bodyManifest +
+  bodyRole: hide/trim only when EVERY material is that role, any
+  body material = body, unknown skinned = body, unknown
+  unskinned = trim. Wired into fitHeight, 5 nude hides,
+  bodyMesh; prepField tags largest body mesh state_<kind> so
+  state selection works on unnamed kits. Luna sole-nude mesh
+  still hidden, luna-nude 0 refs, canon heights kept, Max 6'2"
+  still absent/Slack-only, Maya head/Luna look Gabriel eye
+  verdict. creamy-v25-f0d4f156.

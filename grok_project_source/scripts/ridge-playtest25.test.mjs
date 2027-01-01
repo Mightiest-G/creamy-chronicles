@@ -10,15 +10,15 @@ const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const ridge = read("../public/game/ridge.js");
 const sw = read("../public/sw.js");
 
-test("creamy-v24, ridge hash in SW + load-ridge", () => {
+test("creamy-v25, ridge hash in SW + load-ridge", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v24-${h}"`));
-  assert.match(read("../src/load-ridge.ts"), new RegExp(`20261231-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v25-${h}"`));
+  assert.match(read("../src/load-ridge.ts"), new RegExp(`20270101-${h}`));
 });
 
 test("fitHeight: ancestor-visible, wider exclusions, own geometry only", () => {
-  assert.match(ridge, /ponytail\|bun\|wig\|weapon\|rifle\|smg\|shotgun\|sniper\|pistol\|blade\|knife/);
-  assert.match(ridge, /hat\|cap\|helmet\|boot\|nude\|areola/);
+  assert.match(ridge, /bodyManifest=\{hide:\/nude\|areola\/i,weapon:/); // round25 manifest
+  assert.match(ridge, /trim:\/hair\|braid\|ponytail\|bun\|wig\|hat\|cap\|helmet\|boot\/i/);
   assert.match(ridge, /for\(let a=o;a&&a!==e\.parent;a=a\.parent\)if\(!a\.visible\)return/);
   assert.match(ridge, /x\.transparent&&x\.opacity<\.05/);
   assert.match(ridge, /expandByPoint\(new G\(x,y,z\)\.applyMatrix4\(o\.matrixWorld\)\)/);
@@ -26,7 +26,7 @@ test("fitHeight: ancestor-visible, wider exclusions, own geometry only", () => {
 });
 
 test("prepField hides nude/areola, shows only matching state, resets transform", () => {
-  assert.match(ridge, /prepField\(e,t,n\)\{[\s\S]*?\/nude\|areola\/i\.test\(e\.name\)\|\|\(e\.isMesh/); // round24: material-name aware
+  assert.match(ridge, /prepField\(e,t,n\)\{[\s\S]*?this\.isHideMesh\(e\)&&\(e\.visible=!1\)/); // round25 manifest
   assert.match(ridge, /state_\(underwear\|intact\|damaged\)/);
   assert.match(ridge, /e\.visible=e\.name===`state_`\+n/);
 });

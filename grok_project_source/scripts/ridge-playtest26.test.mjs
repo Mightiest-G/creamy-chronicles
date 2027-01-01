@@ -12,25 +12,24 @@ const read = (rel) => readFileSync(new URL(rel, import.meta.url), "utf8");
 const ridge = read("../public/game/ridge.js");
 const sw = read("../public/sw.js");
 
-test("creamy-v24, ridge hash in SW + load-ridge", () => {
+test("creamy-v25, ridge hash in SW + load-ridge", () => {
   const h = createHash("sha256").update(ridge).digest("hex").slice(0, 8);
-  assert.match(sw, new RegExp(`const VERSION = "creamy-v24-${h}"`));
-  assert.match(read("../src/load-ridge.ts"), new RegExp(`20261231-${h}`));
+  assert.match(sw, new RegExp(`const VERSION = "creamy-v25-${h}"`));
+  assert.match(read("../src/load-ridge.ts"), new RegExp(`20270101-${h}`));
 });
 
 test("unnamed GLB meshes named from material at load", () => {
   assert.match(ridge, /scene\.traverse\(o=>\{if\(o\.isMesh&&!o\.name\)\{let m=Array\.isArray\(o\.material\)\?o\.material\[0\]:o\.material;o\.name=\(m&&m\.name\)\|\|`body_mesh`\}\}\);return scene;/);
 });
 
-test("fitHeight exclusions and nude hide are material-name aware", () => {
-  assert.match(ridge, /some\(m=>m&&\/hair\|braid\|ponytail\|bun\|wig\|weapon\|rifle/);
-  assert.equal((ridge.match(/some\(m=>m&&\/nude\|areola\/i\.test\(m\.name\|\|``\)\)/g) || []).length, 5,
-    "4 installs + prepField hide nude/areola by material name too");
+test("fitHeight/nude hide via body manifest (round25 supersedes)", () => {
+  assert.match(ridge, /bodyManifest=\{hide:/);
+  assert.equal((ridge.match(/this\.isHideMesh\(e\)&&\(e\.visible=!1\)/g) || []).length, 5);
 });
 
 test("bodyMesh falls back to largest skinned non-weapon mesh, not root", () => {
   assert.match(ridge, /bodyMesh\(e\)\{[\s\S]*?let best=null,bn=-1;e\.root\.traverse/);
-  assert.match(ridge, /o\.isSkinnedMesh&&o\.visible&&!\/weapon\|rifle/);
+  assert.match(ridge, /o\.isSkinnedMesh&&o\.visible&&this\.isBodyMesh\(o\)/);
   assert.match(ridge, /return best\?\?e\.root\}/);
   assert.match(ridge, /bakedBody\?\.visible&&\(e\.root===this\.campBodies\?\.valerie/,
     "round23 Valerie-only bakedBody kept");
