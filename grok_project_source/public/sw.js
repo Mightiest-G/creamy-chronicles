@@ -29,13 +29,13 @@
    URLs) instead of being deleted and re-downloaded every release,
    and the newest old runtime is kept one generation so pre-versioning
    audio entries can migrate instead of re-downloading. */
-const VERSION = "creamy-v21-a176c59a";
+const VERSION = "creamy-v22-afa740ce";
 const SHELL = `${VERSION}-shell`;
 const RUNTIME = "creamy-runtime-v1";
 const AUDIO_VERSION = "20261229";
 const PRECACHE = [
   "/",
-  "/game/ridge.js?v=20261231-a176c59a",
+  "/game/ridge.js?v=20261231-afa740ce",
   "/favicon.svg",
   "/__grok/manifest.webmanifest",
   "/__grok/icon-180.png",
@@ -45,6 +45,9 @@ const PRECACHE = [
 // Everything except the icons/manifest is critical: without it the
 // offline shell cannot boot, so a miss must fail the install.
 const CRITICAL = new Set(PRECACHE.filter((u) => !u.startsWith("/__grok/")));
+// Round 22: canonical ridge URL derived from PRECACHE (was a second
+// hardcoded copy in cacheFirst that a version bump could miss).
+const RIDGE_URL = PRECACHE.find((u) => u.startsWith("/game/ridge.js"));
 // Round 18: per-class timeouts (Rich round 17 pattern). Navigation
 // must reach the cached shell fast on a stalled network; precache
 // gets longer; runtime audio/assets longest. Before, only precache
@@ -58,9 +61,9 @@ const FETCH_TIMEOUT_MS = 10000;
 // deadline instead — no bytes for this long means dead, however
 // long the whole file legitimately takes.
 const RUNTIME_STALL_MS = 12000;
-// Full soundtrack is ~115 files plus fonts; 96 could never hold it,
+// Full soundtrack is ~115 files plus ~60 font subsets; 96/160 could never hold it,
 // and current-version entries were exempt so the cap never bound.
-const RUNTIME_CAP = 160;
+const RUNTIME_CAP = 192; // round 22: 160 < ~115 audio + ~60 font subsets, evict-last still lost fonts
 
 function timeoutSignal(ms = FETCH_TIMEOUT_MS) {
   return typeof AbortSignal !== "undefined" && AbortSignal.timeout
@@ -169,7 +172,7 @@ async function precacheOne(cache, url, optional = false) {
    data:/external/non-allowlisted refs. */
 function resolveAssetRef(ref) {
   if (!ref || /^(?:data:|https?:|\/\/)/i.test(ref)) return null;
-  const clean = ref.trim();
+  const clean = ref.trim().split("#")[0]; // round 22: chunk.js#hash refs were dropped
   if (!/\.(?:js|css|wasm|woff2|woff|json|png|svg|jpg|jpeg|webp|gif|avif)(?:\?[^#]*)?$/.test(clean)) return null;
   try {
     const u = new URL(clean, "https://shell.invalid/assets/");
@@ -188,16 +191,19 @@ async function precacheFonts(html) {
   if (!hrefs.length) return;
   const cache = await caches.open(RUNTIME);
   for (const href of hrefs) {
+    // Round 22: one font stylesheet failing aborted the rest.
+    try {
     const res = await fetch(href, { credentials: "omit", signal: timeoutSignal(FETCH_TIMEOUT_MS) });
     if (!res.ok) continue;
     const css = await res.clone().text();
     await cache.put(href, res);
-    const files = [...css.matchAll(/url\((https:\/\/fonts\.gstatic\.com\/[^)]+)\)/g)].map((m) => m[1]);
+    const files = [...css.matchAll(/url\(["']?(https:\/\/fonts\.gstatic\.com\/[^"')]+)["']?\)/g)].map((m) => m[1]); // round 22: quoted url("...") missed
     await Promise.allSettled(files.map(async (file) => {
       if (await cache.match(file)) return;
       const fr = await fetch(file, { credentials: "omit", signal: timeoutSignal(FETCH_TIMEOUT_MS) });
       if (fr.ok || fr.type === "opaque") await cache.put(file, fr);
     }));
+    } catch { /* best-effort per stylesheet */ }
   }
 }
 
@@ -223,6 +229,10 @@ async function precacheShell(cache) {
   // src/href="/assets/..." — single-quoted attrs, srcset entries and
   // query-versioned assets were left out of the offline shell.
   for (const m of html.matchAll(/(?:src|href)=["'](\/assets\/[^"']+)["']/g)) {
+    urls.add(m[1]);
+  }
+  // Round 22: unquoted attrs (src=/assets/x.js) were missed.
+  for (const m of html.matchAll(/(?:src|href)=(\/assets\/[^\s>]+)/g)) {
     urls.add(m[1]);
   }
   for (const m of html.matchAll(/srcset=["']([^"']+)["']/g)) {
@@ -449,7 +459,7 @@ async function cacheFirst(request, cacheName) {
   const canonicalShell =
     cacheName !== SHELL ||
     !u.search ||
-    (u.pathname === "/game/ridge.js" && u.search === "?v=20261231-a176c59a");
+    u.pathname + u.search === RIDGE_URL;
   if ((res.ok || res.type === "opaque") && canonicalShell && !/[?&]retry=/.test(request.url)) {
     cache
       .put(request, buf === null ? res.clone() : responseFrom(res, buf))

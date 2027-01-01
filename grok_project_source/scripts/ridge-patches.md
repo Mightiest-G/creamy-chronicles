@@ -478,3 +478,22 @@ keys with older exports.
   Luna title/status copy regression fixed (title omitted Luna,
   status omitted Maya). Maya versioned URLs, bundled decoder,
   canon heights kept. creamy-v21-a176c59a. Tests 386 (327+59).
+
+## Round 22 loop (2026-12-31, Gabriel six-game, three-part per issue)
+- Eye artifacts, code-side: fitHeight bbox included hair/braids and
+  built-in weapons, shrinking bodies below canon heights; now
+  measures visible body meshes only (hair/braid/weapon/rifle/smg/
+  gun/held/muzzle/prop excluded, whole-model fallback). Dead
+  bodyScale (defined, never called; pre-canon heights) removed.
+  Model URLs all versioned ?v=20261229 (4 sites); no same-URL
+  re-upload evidence, so no 49 MB cache-busting bump. Maya head
+  sculpt flaws (mouth/chin notch, hair colour) and Luna look/SMG
+  seat are Gabriel's eye verdict — not claimed fixed. Max 6'2"
+  still absent (no unit/model in repo; Slack patch not applied).
+- Precache/SW: quoted font url("...") now precached; one font
+  stylesheet failing no longer aborts the rest; chunk.js#hash refs
+  resolve; unquoted HTML src/href=/assets/... scanned; runtime cap
+  160 -> 192 (~115 audio + ~60 font subsets overflowed 160, so
+  evict-last still lost fonts); canonical ridge URL derived from
+  PRECACHE instead of a second hardcoded copy. Depth cap 8
+  fail-closed, CSS frontier, font evict-last kept. creamy-v22-afa740ce.
